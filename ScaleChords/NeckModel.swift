@@ -16,6 +16,8 @@ struct Settings: Codable, Equatable {
     /// Where on the neck the user wants to play, or nil for the whole neck. Optional, so that
     /// settings saved before positions existed still load.
     var positionFret: Int?
+    /// Nil means four frets.
+    var positionSystem: PositionSystem?
 }
 
 @Observable
@@ -110,11 +112,25 @@ final class NeckModel {
         ToneSet(rootPitchClass: pitchClass, formula: formula)
     }
 
+    /// Chooses a scale or chord found elsewhere, such as by identifying notes.
+    func choose(_ toneSet: ToneSet) {
+        settings.rootPitchClass = toneSet.root.pitchClass
+        settings.formulaID = toneSet.formula.id
+        shownChord = nil
+    }
+
     var fretboard: Fretboard { Fretboard(tuning: tuning) }
 
     // MARK: Positions
 
-    var positions: [HandPosition] { fretboard.handPositions(of: shownToneSet) }
+    var positionSystem: PositionSystem {
+        get { settings.positionSystem ?? .fourFrets }
+        set { settings.positionSystem = newValue }
+    }
+
+    var positions: [HandPosition] {
+        fretboard.handPositions(of: shownToneSet, system: positionSystem)
+    }
 
     /// The position nearest to the chosen place, so that a new root or scale stays in that area
     /// of the neck. Nil shows the whole neck.

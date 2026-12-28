@@ -19,17 +19,39 @@ final class NotePlayer {
         didSet { defaults.set(isLooping, forKey: Self.loopKey) }
     }
 
+    /// Clicks on every beat, with an accent on the first of four.
+    var isClickOn: Bool {
+        didSet { defaults.set(isClickOn, forKey: Self.clickKey) }
+    }
+    /// Clicks four beats before the first note.
+    var countsIn: Bool {
+        didSet { defaults.set(countsIn, forKey: Self.countInKey) }
+    }
+    /// When off, the notes only light up, for playing them yourself.
+    var playsNotes: Bool {
+        didSet { defaults.set(playsNotes, forKey: Self.notesKey) }
+    }
+
     static let tempoRange = 40...300
+    private static let beatsPerBar = 4
     private static let defaultTempo = 150
     private static let tempoKey = "tempo"
     private static let loopKey = "loop"
+    private static let clickKey = "click"
+    private static let countInKey = "countIn"
+    private static let notesKey = "playsNotes"
 
     @ObservationIgnored private let defaults: UserDefaults
 
     @ObservationIgnored private var engine = AVAudioEngine()
     @ObservationIgnored private var sampler = AVAudioUnitSampler()
     @ObservationIgnored private var loadedProgram: UInt8?
+    @ObservationIgnored private var clicker = AVAudioPlayerNode()
+    @ObservationIgnored private let accentedClick = ClickSound.buffer(frequency: 1_600)
+    @ObservationIgnored private let click = ClickSound.buffer(frequency: 1_100)
     @ObservationIgnored private var sequence: Task<Void, Never>?
+    @ObservationIgnored private var steps: [[Pitch]] = []
+    @ObservationIgnored private var nextStep = 0
     @ObservationIgnored private var releases: [Pitch: Task<Void, Never>] = [:]
 
     private static let logger = Logger(subsystem: "ScaleChords", category: "audio")
@@ -41,6 +63,9 @@ final class NotePlayer {
         let saved = defaults.object(forKey: Self.tempoKey) as? Int ?? Self.defaultTempo
         tempo = min(max(saved, Self.tempoRange.lowerBound), Self.tempoRange.upperBound)
         isLooping = defaults.bool(forKey: Self.loopKey)
+        isClickOn = defaults.bool(forKey: Self.clickKey)
+        countsIn = defaults.bool(forKey: Self.countInKey)
+        playsNotes = defaults.object(forKey: Self.notesKey) as? Bool ?? true
         connect()
         observeAudioSystem()
     }
@@ -48,6 +73,8 @@ final class NotePlayer {
     private func connect() {
         engine.attach(sampler)
         engine.connect(sampler, to: engine.mainMixerNode, format: nil)
+        engine.attach(clicker)
+        engine.connect(clicker, to: engine.mainMixerNode, format: ClickSound.format)
     }
 
     // MARK: Interruptions
@@ -106,6 +133,7 @@ final class NotePlayer {
         releases = [:]
         engine = AVAudioEngine()
         sampler = AVAudioUnitSampler()
+        clicker = AVAudioPlayerNode()
         loadedProgram = nil
         connect()
     }
@@ -139,34 +167,63 @@ final class NotePlayer {
         strike(pitch)
     }
 
-    /// Plays steps at an even pace. The notes of one step sound together.
+    /// Sounds notes together, once.
+    func strum(_ pitches: [Pitch], on instrument: Instrument) {
+        stop()
+        guard start(for: instrument) else { return }
+        pitches.forEach(strike)
+    }
+
+    /// Plays steps at an even pace, one per beat. The notes of one step sound together.
     func play(_ steps: [[Pitch]], on instrument: Instrument) {
         stop()
         guard start(for: instrument) else { return }
+        self.steps = steps
+        nextStep = 0
         isPlayingSequence = true
         sequence = Task {
-            let clock = ContinuousClock()
-            var next = clock.now
-            var index = 0
-            while index < steps.count {
-                playingPitches = Set(steps[index])
-                steps[index].forEach(strike)
-                // Counted from the planned time, so that small delays do not add up. After a long
-                // one, carry on from now instead of rushing to catch up.
-                let stepTime = Duration.seconds(60) / tempo
-                if clock.now - next > stepTime { next = clock.now }
-                next += stepTime
-                try? await clock.sleep(until: next, tolerance: .zero)
-                // Whoever cancelled this has already reset the state.
+            var pulse = Pulse()
+            var beat = 0
+            if countsIn {
+                while beat < Self.beatsPerBar {
+                    sound(clickFor: beat)
+                    beat += 1
+                    await pulse.wait(tempo: tempo)
+                    // Whoever cancelled this has already reset the state.
+                    if Task.isCancelled { return }
+                }
+            }
+            while nextStep < self.steps.count {
+                let step = self.steps[nextStep]
+                nextStep += 1
+                playingPitches = Set(step)
+                if playsNotes { step.forEach(strike) }
+                if isClickOn { sound(clickFor: beat) }
+                beat += 1
+                await pulse.wait(tempo: tempo)
                 if Task.isCancelled { return }
-                index += 1
-                if index == steps.count, isLooping {
+                if nextStep == self.steps.count, isLooping {
                     // Going up and down ends where it began. Do not play that note twice.
-                    index = steps.count > 1 && steps.first == steps.last ? 1 : 0
+                    let returns = self.steps.count > 1 && self.steps.first == self.steps.last
+                    nextStep = returns ? 1 : 0
                 }
             }
             stop()
         }
+    }
+
+    /// Goes over to other steps on the next beat, without disturbing the pulse.
+    func change(to steps: [[Pitch]]) {
+        self.steps = steps
+        nextStep = 0
+    }
+
+    private func sound(clickFor beat: Int) {
+        // Starting a player node on a stopped engine would crash.
+        guard engine.isRunning else { return }
+        let sound = beat.isMultiple(of: Self.beatsPerBar) ? accentedClick : click
+        clicker.scheduleBuffer(sound, at: nil, options: .interrupts)
+        clicker.play()
     }
 
     /// Ends a running scale or chord. Notes already struck ring out.
@@ -219,6 +276,38 @@ final class NotePlayer {
             sampler.stopNote(note, onChannel: 0)
             releases[pitch] = nil
         }
+    }
+}
+
+/// Beats timed from the planned time of the last one, so that small delays do not add up.
+private struct Pulse {
+    private let clock = ContinuousClock()
+    private var next = ContinuousClock.now
+
+    mutating func wait(tempo: Int) async {
+        let beat = Duration.seconds(60) / tempo
+        // After a long delay, carry on from now instead of rushing to catch up.
+        if clock.now - next > beat { next = clock.now }
+        next += beat
+        try? await clock.sleep(until: next, tolerance: .zero)
+    }
+}
+
+/// The metronome's sound: a short beep that dies away.
+enum ClickSound {
+    static let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
+
+    static func buffer(frequency: Double) -> AVAudioPCMBuffer {
+        let frameCount = Int(format.sampleRate * 0.04)
+        let buffer = AVAudioPCMBuffer(
+            pcmFormat: format, frameCapacity: AVAudioFrameCount(frameCount))!
+        buffer.frameLength = AVAudioFrameCount(frameCount)
+        for frame in 0..<frameCount {
+            let time = Double(frame) / format.sampleRate
+            let level = 0.5 * exp(-time * 150)
+            buffer.floatChannelData![0][frame] = Float(level * sin(2 * .pi * frequency * time))
+        }
+        return buffer
     }
 }
 

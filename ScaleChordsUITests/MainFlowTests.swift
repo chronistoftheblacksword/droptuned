@@ -8,7 +8,8 @@ final class MainFlowTests: XCTestCase {
         app = XCUIApplication()
         // Launch arguments hide whatever an earlier run saved: "<7b7d>" is the JSON "{}".
         app.launchArguments = [
-            "-tempo", "150", "-loop", "NO", "-settings", "<7b7d>", "-customTunings", "<7b7d>", "-appearance", "system",
+            "-tempo", "150", "-loop", "NO", "-click", "NO",
+            "-countIn", "NO", "-playsNotes", "YES", "-settings", "<7b7d>", "-customTunings", "<7b7d>", "-appearance", "system",
         ]
         app.launch()
     }
@@ -139,6 +140,25 @@ final class MainFlowTests: XCTestCase {
         chord.tap()
         XCTAssertTrue(app.navigationBars["C Major (Ionian)"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["String 5, fret 3: C, root"].exists)
+    }
+
+    @MainActor func testIdentifyingAChord() {
+        app.buttons["Identify"].tap()
+        XCTAssertTrue(app.staticTexts["Tap Notes on the Neck"].waitForExistence(timeout: 5))
+        app.buttons["String 5, open: A"].tap()
+        app.buttons["String 4, fret 2: E"].tap()
+        XCTAssertTrue(app.navigationBars["A5"].waitForExistence(timeout: 5))
+        app.buttons["String 2, fret 1: C"].tap()
+        XCTAssertTrue(app.navigationBars["Am"].waitForExistence(timeout: 5))
+        attachScreenshot("Identify")
+
+        // Taking a note away again changes the answer.
+        app.buttons["String 2, fret 1: C"].tap()
+        XCTAssertTrue(app.navigationBars["A5"].waitForExistence(timeout: 5))
+        app.buttons["String 2, fret 1: C"].tap()
+
+        row("Am").tap()
+        XCTAssertTrue(app.navigationBars["A Minor"].waitForExistence(timeout: 5))
     }
 
     @MainActor func testPlayButtonAndNeck() {

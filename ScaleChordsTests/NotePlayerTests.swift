@@ -41,6 +41,35 @@ struct NotePlayerTests {
         for (first, second) in zip(shown, shown.dropFirst()) { #expect(first != second) }
     }
 
+    @Test func countsInBeforeTheFirstNote() async throws {
+        player.countsIn = true
+        let start = ContinuousClock.now
+        player.play([[low], [high]], on: .guitar6)
+        while player.playingPitches.isEmpty, ContinuousClock.now - start < .seconds(20) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        // Four beats at 300 BPM are 0.8 s.
+        #expect(ContinuousClock.now - start >= .milliseconds(790))
+        #expect(player.playingPitches == [low])
+        player.suspend()
+    }
+
+    @Test func changesToOtherStepsWithoutStopping() async throws {
+        let other = Pitch(midi: 52)
+        player.isClickOn = true
+        player.playsNotes = false
+        player.play([[low], [high], [low], [high]], on: .guitar6)
+        var hasChanged = false
+        let shown = try await shown(until: {
+            if !hasChanged {
+                hasChanged = true
+                player.change(to: [[other], [low]])
+            }
+            return !player.isPlayingSequence
+        })
+        #expect(shown == [[low], [other], [low], []])
+    }
+
     @Test func tappingANoteEndsTheSequence() {
         player.play([[low], [low], [low]], on: .guitar6)
         player.play(low, on: .guitar6)
@@ -78,7 +107,14 @@ struct NotePlayerTests {
     @Test func remembersTempoAndLoop() {
         player.tempo = 85
         player.isLooping = true
+        #expect(NotePlayer(defaults: defaults).playsNotes)
+        player.playsNotes = false
+        player.isClickOn = true
+        player.countsIn = true
         let relaunched = NotePlayer(defaults: defaults)
+        #expect(!relaunched.playsNotes)
+        #expect(relaunched.isClickOn)
+        #expect(relaunched.countsIn)
         #expect(relaunched.tempo == 85)
         #expect(relaunched.isLooping)
     }

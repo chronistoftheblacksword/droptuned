@@ -156,4 +156,22 @@ struct NeckModelTests {
         model.formula = .naturalMinor
         #expect(model.shownChord == nil)
     }
+
+    @Test func threeNotesPerStringAppliesToSevenNoteScalesOnly() throws {
+        let model = NeckModel(defaults: defaults)
+        model.positionSystem = .threeNotesPerString
+        model.selectedStartFret = 8
+        #expect(model.position?.places.count == 18)
+        model.shownChord = model.toneSet.triadsInScale[0]
+        #expect((model.position?.places.count ?? 99) < 18)
+        #expect(NeckModel(defaults: defaults).positionSystem == .threeNotesPerString)
+    }
+
+    @Test func choosesAnIdentifiedChord() throws {
+        let model = NeckModel(defaults: defaults)
+        let match = try #require(
+            ToneSet.chords(matching: [45, 48, 52].map(Pitch.init(midi:))).first)
+        model.choose(match.chord)
+        #expect(model.shownToneSet == match.chord)
+    }
 }
