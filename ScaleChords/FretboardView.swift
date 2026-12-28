@@ -1,0 +1,156 @@
+import MusicTheory
+import SwiftUI
+
+/// The neck as the player sees it in tablature: thinnest string on top. The open strings stay
+/// in place while the frets scroll.
+struct FretboardView: View {
+    let fretboard: Fretboard
+    let toneSet: ToneSet
+    let noteLabel: NoteLabel
+    let isLeftHanded: Bool
+
+    private static let fretWidth: CGFloat = 54
+    private static let rowHeight: CGFloat = 40
+    private static let numberHeight: CGFloat = 24
+    private static let singleMarkers: Set = [3, 5, 7, 9, 15, 17, 19, 21]
+    private static let doubleMarkers: Set = [12, 24]
+
+    private var stringCount: Int { fretboard.tuning.strings.count }
+    private var neckHeight: CGFloat { CGFloat(stringCount) * Self.rowHeight }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if isLeftHanded {
+                frets
+                nut
+                openStrings
+            } else {
+                openStrings
+                nut
+                frets
+            }
+        }
+        .frame(height: neckHeight + Self.numberHeight)
+    }
+
+    private var nut: some View {
+        Rectangle()
+            .fill(.primary)
+            .frame(width: 5, height: neckHeight)
+            .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var openStrings: some View {
+        column(fret: 0)
+            .frame(width: Self.fretWidth)
+    }
+
+    private var frets: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                let numbers = Array(1...fretboard.fretCount)
+                ForEach(isLeftHanded ? numbers.reversed() : numbers, id: \.self) { fret in
+                    column(fret: fret)
+                        .frame(width: Self.fretWidth)
+                        .background(alignment: .top) { wood(fret: fret) }
+                }
+            }
+        }
+        .defaultScrollAnchor(isLeftHanded ? .trailing : .leading)
+        .id(isLeftHanded)  // Start at the nut again when the neck flips.
+    }
+
+    private func column(fret: Int) -> some View {
+        VStack(spacing: 0) {
+            ForEach(fretboard.tuning.strings.indices.reversed(), id: \.self) { string in
+                cell(string: string, fret: fret)
+                    .frame(height: Self.rowHeight)
+            }
+            Text(fret == 0 ? "" : "\(fret)")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(height: Self.numberHeight)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private func cell(string: Int, fret: Int) -> some View {
+        let pitch = fretboard.pitch(string: string, fret: fret)
+        if let tone = toneSet.tone(at: pitch) {
+            ToneMarker(tone: tone, noteLabel: noteLabel)
+                .accessibilityElement()
+                .accessibilityLabel(description(of: tone, string: string, fret: fret))
+        } else if fret == 0 {
+            Text(pitch.name(preferring: .flats).description)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        } else {
+            Color.clear
+        }
+    }
+
+    private func description(of tone: Tone, string: Int, fret: Int) -> String {
+        // Players count strings from the thinnest.
+        let place = fret == 0 ? "open" : "fret \(fret)"
+        let role = tone.isRoot ? "root" : "degree \(tone.degree)"
+        return "String \(stringCount - string), \(place): \(tone.name), \(role)"
+    }
+
+    /// Fret wire, strings and position dots behind one fret.
+    private func wood(fret: Int) -> some View {
+        Canvas { context, size in
+            let wireX = isLeftHanded ? 1 : size.width - 1
+            context.stroke(
+                Path { $0.addLines([CGPoint(x: wireX, y: 0), CGPoint(x: wireX, y: size.height)]) },
+                with: .color(.secondary.opacity(0.6)), lineWidth: 2)
+
+            // Double markers sit between two strings, where notes do not cover them.
+            let dots: [CGFloat] =
+                if Self.doubleMarkers.contains(fret) {
+                    [Self.rowHeight, size.height - Self.rowHeight]
+                } else if Self.singleMarkers.contains(fret) {
+                    [size.height / 2]
+                } else {
+                    []
+                }
+            for dot in dots {
+                let center = CGPoint(x: size.width / 2, y: dot)
+                context.fill(
+                    Path(ellipseIn: CGRect(x: center.x - 6, y: center.y - 6, width: 12, height: 12)),
+                    with: .color(.secondary.opacity(0.35)))
+            }
+
+            for string in 0..<stringCount {
+                let y = size.height - (CGFloat(string) + 0.5) * Self.rowHeight
+                let thickness = 1 + 0.5 * CGFloat(stringCount - 1 - string)
+                context.stroke(
+                    Path { $0.addLines([CGPoint(x: 0, y: y), CGPoint(x: size.width, y: y)]) },
+                    with: .color(.secondary), lineWidth: thickness)
+            }
+        }
+        .frame(height: neckHeight)
+        .background(Color(.secondarySystemBackground))
+        .accessibilityHidden(true)
+    }
+}
+
+/// A note on the neck. The root differs in shape as well as colour.
+private struct ToneMarker: View {
+    let tone: Tone
+    let noteLabel: NoteLabel
+
+    var body: some View {
+        Text(noteLabel == .notes ? tone.name.description : tone.degree.description)
+            .font(.system(size: 15, weight: .semibold))
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+            .padding(.horizontal, 2)
+            .foregroundStyle(tone.isRoot ? .black : Color(.systemBackground))
+            .frame(width: 32, height: 32)
+            .background(
+                tone.isRoot ? Color.orange : Color(.label),
+                in: .rect(cornerRadius: tone.isRoot ? 7 : 16))
+    }
+}

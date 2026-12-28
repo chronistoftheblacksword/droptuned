@@ -1,0 +1,40 @@
+# Scale Chords (working title)
+
+iOS app showing scales and chords on guitar and bass necks in any tuning. See `README.md` for the
+version 1 scope and what is deliberately left for later.
+
+## Principles
+
+- MIT licensed, no ads, no subscription, no account, no tracking, works offline.
+- Only MIT-compatible code and assets. Check and record the licence of every sound or SoundFont.
+- chord.rocks is inspiration only: do not copy its text, design or data.
+- Avoid third-party dependencies; ask before adding one.
+
+## Architecture
+
+- SwiftUI, iOS 26+, Swift 6 language mode. Views plus a few `@Observable` models.
+- `Packages/MusicTheory/` holds all theory logic. No UI or audio code goes in there.
+- Everything on the neck is calculated from tuning + root + formula. Never hard-code positions
+  or special-case an instrument by string count.
+- `Tuning.strings` runs from the thickest string to the thinnest (index 0 = lowest).
+- Show notes from a `ToneSet` with `Tone.name`, which is spelled for the key. Use
+  `Pitch.name(preferring:)` only where there is no key, such as open-string labels.
+- `Formula.id` is meant for saved settings: do not change existing ids.
+
+- `NeckModel` owns the user's choices; `Settings` is saved as one JSON value in UserDefaults.
+  Adding a non-optional field to `Settings` resets saved choices unless decoding handles it.
+- Light/dark choice is separate, in `@AppStorage("appearance")`.
+- Files in `ScaleChords/` and `ScaleChordsTests/` join their target automatically; no need to
+  edit the project file.
+
+## Tests
+
+`cd Packages/MusicTheory && swift test` (Swift Testing). Work out expected values by hand; do not
+paste the code's own output into a test.
+
+App tests: `xcodebuild test -project ScaleChords.xcodeproj -scheme ScaleChords -destination
+'platform=iOS Simulator,name=iPhone 18 Pro'`.
+
+With only the Command Line Tools (no Xcode), Swift 6.4.2 does not find the test macros. Add:
+
+    swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
