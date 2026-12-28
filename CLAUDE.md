@@ -1,7 +1,8 @@
-# Scale Chords (working title)
+# Droptuned
 
 iOS app showing scales and chords on guitar and bass necks in any tuning. See `README.md` for the
-version 1 scope and what is deliberately left for later.
+features and what is left for later. Folders, targets and the bundle identifier keep the working
+title ScaleChords; changing the bundle identifier would lose saved tunings on the user's iPhone.
 
 ## Principles
 

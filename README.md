@@ -1,29 +1,26 @@
-# Scale Chords (working title)
+# Droptuned
 
-An iOS app that shows scales and chords on the neck of a guitar or bass, in any tuning.
+Open source scales and chords for guitar and bass, in any tuning. An iOS app with no ads, no
+subscription, no account and no tracking. It works offline.
 
-Free and open source: no ads, no subscription, no account, no tracking. Works offline.
+<img src="docs/screenshot.png" width="300" alt="C natural minor on a 5-string bass tuned a full step down, showing one hand position">
 
-> **Status:** early development. The app shows scales and chords on the neck for all version 1
-> instruments, in built-in tunings and your own. Tap the neck to hear a note, or play the whole
-> scale or chord.
+> **Status:** early development. Not on the App Store; you build it yourself with Xcode.
 
-## Planned for version 1
+## Features
 
 - **Instruments:** 6 and 7-string guitar; 4, 5 and 6-string bass
 - **Tunings:** standard, half step down, full step down, drop D (6-string guitar and 4-string bass),
-  drop A (7-string guitar), and your own saved tunings
+  drop A (7-string guitar), and your own
 - **Scales:** major, natural, harmonic and melodic minor, modes, pentatonics, blues
-- **Chords:** all chord tones across the neck
-- **Chords in a scale:** the triads and seventh chords of the scale, one tap away
-- **Fretboard:** frets 0–24, highlighted root, note or degree labels, left-handed view
-- **Appearance:** light, dark, or following the system
+- **Chords:** 20 chord types, plus the triads and seventh chords of every scale
 - **Positions:** the whole neck, or one hand position at a time, including the pentatonic boxes
-- **Sound:** tap a note to hear it, or play the whole scale or position, with adjustable tempo and
+- **Sound:** tap a note to hear it, or play a scale, chord or position with adjustable tempo and
   loop; the playing note lights up
-- Reopens with the last instrument, tuning and scale
+- **Display:** frets 0–24, note or degree labels, left-handed view, light and dark
 
-**Later:** playable chord fingerings, three-notes-per-string positions, chord and scale identification, capo, guitars with 8 or more strings, metronome.
+**Ideas for later:** playable chord fingerings, three-notes-per-string positions, chord and scale
+identification, capo, guitars with 8 or more strings, metronome.
 
 ## How it works
 
@@ -34,6 +31,8 @@ Notes are spelled correctly for their key: C natural minor is C D E♭ F G A♭ 
 C D D♯ F G G♯ A♯.
 
 ## Project layout
+
+The Xcode project still carries the working title, Scale Chords.
 
 | Path | Content |
 |---|---|
@@ -56,6 +55,8 @@ identifier prefix of your own:
 ```bash
 cp Config/Local.xcconfig.example Config/Local.xcconfig
 ```
+
+To be warned before you commit a team ID, also run `git config core.hooksPath .githooks`.
 
 Git ignores `Local.xcconfig`. Set the team there rather than under *Signing & Capabilities*, which
 would write it into the project file.
