@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import MusicTheory
 import Testing
@@ -45,6 +46,32 @@ struct NotePlayerTests {
         player.play(low, on: .guitar6)
         #expect(!player.isPlayingSequence)
         #expect(player.playingPitches.isEmpty)
+        player.suspend()
+    }
+
+    @Test func stopsWhenHeadphonesAreUnpluggedOrACallComesIn() async throws {
+        let center = NotificationCenter.default
+        let unplugged = AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+        player.isLooping = true
+
+        player.play([[low], [high]], on: .guitar6)
+        center.post(
+            name: AVAudioSession.routeChangeNotification, object: nil,
+            userInfo: [AVAudioSessionRouteChangeReasonKey: unplugged])
+        #expect(!player.isPlayingSequence)
+
+        player.play([[low], [high]], on: .guitar6)
+        center.post(name: AVAudioSession.interruptionNotification, object: nil)
+        #expect(!player.isPlayingSequence)
+    }
+
+    @Test func playsAgainAfterAudioServicesRestart() {
+        player.play([[low], [high]], on: .guitar6)
+        NotificationCenter.default.post(
+            name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+        #expect(!player.isPlayingSequence)
+        player.play([[low], [high]], on: .guitar6)
+        #expect(player.isPlayingSequence)
         player.suspend()
     }
 

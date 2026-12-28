@@ -26,8 +26,8 @@ final class NotePlayer {
 
     @ObservationIgnored private let defaults: UserDefaults
 
-    @ObservationIgnored private let engine = AVAudioEngine()
-    @ObservationIgnored private let sampler = AVAudioUnitSampler()
+    @ObservationIgnored private var engine = AVAudioEngine()
+    @ObservationIgnored private var sampler = AVAudioUnitSampler()
     @ObservationIgnored private var loadedProgram: UInt8?
     @ObservationIgnored private var sequence: Task<Void, Never>?
     @ObservationIgnored private var releases: [Pitch: Task<Void, Never>] = [:]
@@ -41,9 +41,76 @@ final class NotePlayer {
         let saved = defaults.object(forKey: Self.tempoKey) as? Int ?? Self.defaultTempo
         tempo = min(max(saved, Self.tempoRange.lowerBound), Self.tempoRange.upperBound)
         isLooping = defaults.bool(forKey: Self.loopKey)
+        connect()
+        observeAudioSystem()
+    }
+
+    private func connect() {
         engine.attach(sampler)
         engine.connect(sampler, to: engine.mainMixerNode, format: nil)
     }
+
+    // MARK: Interruptions
+
+    /// The audio engine stops by itself when the outside world changes. Without these, the app
+    /// would go on showing notes in silence.
+    private func observeAudioSystem() {
+        observe(AVAudioSession.interruptionNotification) { player, _ in
+            player.stop()
+        }
+        observe(AVAudioSession.routeChangeNotification) { player, userInfo in
+            let reason = userInfo[AVAudioSessionRouteChangeReasonKey] as? UInt
+            // Unplugged headphones: do not go on playing through the speaker.
+            if reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                player.stop()
+            }
+        }
+        observe(.AVAudioEngineConfigurationChange) { player, _ in
+            player.resumeAfterConfigurationChange()
+        }
+        observe(AVAudioSession.mediaServicesWereResetNotification) { player, _ in
+            player.rebuild()
+        }
+    }
+
+    private func observe(
+        _ name: Notification.Name,
+        handler: @escaping @MainActor (NotePlayer, [String: any Sendable]) -> Void
+    ) {
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+            [weak self] notification in
+            // Only the number is needed, and unlike the notification it may cross to the main actor.
+            let key = AVAudioSessionRouteChangeReasonKey
+            let userInfo = (notification.userInfo?[key] as? UInt).map { [key: $0] } ?? [:]
+            MainActor.assumeIsolated {
+                if let self { handler(self, userInfo) }
+            }
+        }
+    }
+
+    /// Such as newly connected headphones. Carries on with the next note.
+    private func resumeAfterConfigurationChange() {
+        guard isPlayingSequence, !engine.isRunning else { return }
+        do {
+            try engine.start()
+        } catch {
+            Self.logger.error("Restarting audio failed: \(error)")
+            stop()
+        }
+    }
+
+    /// After iOS restarts its audio services, existing audio objects no longer work.
+    private func rebuild() {
+        stop()
+        releases.values.forEach { $0.cancel() }
+        releases = [:]
+        engine = AVAudioEngine()
+        sampler = AVAudioUnitSampler()
+        loadedProgram = nil
+        connect()
+    }
+
+    // MARK: Playing
 
     /// Loads the instrument's sound ahead of time, so the first note is not late.
     func prepare(for instrument: Instrument) {

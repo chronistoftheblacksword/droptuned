@@ -5,7 +5,6 @@ struct NeckScreen: View {
     @Bindable var model: NeckModel
     @Bindable var player: NotePlayer
     @AppStorage("appearance") private var appearance = Appearance.system
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -48,9 +47,6 @@ struct NeckScreen: View {
         // Both hands are on the instrument, so keep the screen from locking.
         .onChange(of: player.isPlayingSequence) {
             UIApplication.shared.isIdleTimerDisabled = player.isPlayingSequence
-        }
-        .onChange(of: scenePhase) {
-            if scenePhase == .background { player.suspend() }
         }
         .preferredColorScheme(appearance.colorScheme)
     }

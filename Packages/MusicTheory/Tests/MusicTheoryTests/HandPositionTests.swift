@@ -21,6 +21,9 @@ private func tab(_ position: HandPosition, strings: Int) -> String {
     (.guitar6, NoteName(.a), "minor-pentatonic", 4, "0 3 | 0 3 | 0 2 | 0 2 | 1 3 | 0 3"),
     (.guitar6, NoteName(.a), "minor-pentatonic", 5, "3 5 | 3 5 | 2 5 | 2 5 | 3 5 | 3 5"),
     (.guitar6, NoteName(.a), "minor-blues", 1, "5 8 | 5 6 7 | 5 7 | 5 7 8 | 5 8 | 5 8"),
+    (.guitar6, NoteName(.e), "major", 1, "0 2 4 | 0 2 4 | 1 2 4 | 1 2 | 0 2 4 | 0 2 4"),
+    (.guitar6, NoteName(.e), "natural-minor", 1, "0 2 3 | 0 2 3 | 0 2 4 | 0 2 | 0 1 3 | 0 2 3"),
+    (.guitar6, NoteName(.g), "major", 6, "0 2 3 | 0 2 3 | 0 2 4 | 0 2 | 0 1 3 | 0 2 3"),
     (.bass4, NoteName(.c), "major", 1, "8 10 | 7 8 10 | 7 9 10 | 7 9 10"),
     (.bass4, NoteName(.c), "natural-minor", 1, "8 10 11 | 8 10 11 | 8 10 | 7 8 10"),
     (.guitar6, NoteName(.c), "maj", 1, "8 | 7 10 | 10 | 9 | 8 | 8"),
@@ -53,6 +56,19 @@ func matchesKnownShapes(
                     #expect(played == all, "\(context) \(position.number)")
                     #expect(position.frets.lowerBound >= 0 && position.frets.upperBound <= 24)
                 }
+            }
+        }
+    }
+}
+
+@Test func everyKeyHasAPositionAtTheNut() {
+    for instrument in Instrument.allCases {
+        let fretboard = Fretboard(tuning: instrument.standardTuning)
+        for formula in Formula.scales where formula.degrees.count == 7 {
+            for pitchClass in 0..<12 {
+                let toneSet = ToneSet(rootPitchClass: pitchClass, formula: formula)
+                let first = fretboard.handPositions(of: toneSet).first
+                #expect((first?.startFret ?? 99) <= 2, "\(instrument) \(toneSet.root) \(formula.name)")
             }
         }
     }

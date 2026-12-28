@@ -1,6 +1,6 @@
 #!/bin/sh
 # Enable with: git config core.hooksPath .githooks
-if git show :ScaleChords.xcodeproj/project.pbxproj | grep -q 'DEVELOPMENT_TEAM = "\{0,1\}[A-Z0-9]\{10\}'; then
+if git show :ScaleChords.xcodeproj/project.pbxproj | grep -q 'DEVELOPMENT_TEAM.*= *"\{0,1\}[A-Z0-9]\{10\}'; then
     echo "project.pbxproj contains a team ID. Move it to Config/Local.xcconfig." >&2
     exit 1
 fi

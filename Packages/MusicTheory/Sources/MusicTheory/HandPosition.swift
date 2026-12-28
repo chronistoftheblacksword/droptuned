@@ -42,8 +42,17 @@ extension Fretboard {
             // Reaching back one fret is normal. Further back, as after a dropped low string, the
             // hand has to move.
             if firstFret < handFret - 1 { handFret = firstFret }
-            let lastFret = handFret + Self.handSpan - 1
-            while next.midi - open.midi <= lastFret {
+            // Open strings need no finger, which leaves the hand free to reach fret 4.
+            let lastFret = handFret == 0 ? Self.handSpan : handFret + Self.handSpan - 1
+            let nextOpen = tuning.strings.dropFirst(string + 1).first
+            func belongsHere(_ pitch: Pitch) -> Bool {
+                let isInReach = pitch.midi - open.midi <= lastFret
+                guard let nextOpen else { return isInReach }
+                // Prefer the next open string to a fingered note, and stretch for a note that is
+                // too low for the next string.
+                return pitch < nextOpen || (isInReach && handFret > 0)
+            }
+            while belongsHere(next) {
                 let fret = next.midi - open.midi
                 guard (0...fretCount).contains(fret), let tone = toneSet.tone(at: next) else {
                     return nil

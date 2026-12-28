@@ -48,6 +48,29 @@ final class MainFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No Tunings Yet"].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testRotatingKeepsATuningBeingEdited() {
+        openMyTunings()
+        app.buttons["Add Tuning"].tap()
+        let name = app.textFields["Name"]
+        name.tap()
+        name.typeText("Draft\n")
+
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = orientation
+            let isTurned = NSPredicate { [app] _, _ in
+                MainActor.assumeIsolated {
+                    (app!.frame.width > app!.frame.height) == orientation.isLandscape
+                }
+            }
+            wait(for: [XCTNSPredicateExpectation(predicate: isTurned, object: nil)], timeout: 10)
+            sleep(1)
+            XCTAssertEqual(name.exists ? name.value as? String : nil, "Draft")
+        }
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["My Tunings"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testSevenStringsFitInLandscape() {
         app.terminate()
         let settings = #"{"instrument":"guitar7","tuningName":"Drop A","rootPitchClass":9,"#
