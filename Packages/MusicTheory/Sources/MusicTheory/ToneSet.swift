@@ -36,3 +36,13 @@ public struct ToneSet: Hashable, Sendable {
 
     private var accidentalCount: Int { tones.reduce(0) { $0 + abs($1.name.accidental) } }
 }
+
+extension ToneSet {
+    /// The set as single notes going up from the first root at or above `lowest`. Scales end on
+    /// the octave.
+    public func ascendingPitches(from lowest: Pitch) -> [Pitch] {
+        let start = lowest.transposed(by: (root.pitchClass - lowest.pitchClass).wrapped(to: 12))
+        let octave = formula.kind == .scale ? [12] : []
+        return (formula.degrees.map(\.semitones) + octave).map { start.transposed(by: $0) }
+    }
+}

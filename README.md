@@ -5,7 +5,8 @@ An iOS app that shows scales and chords on the neck of a guitar or bass, in any 
 Free and open source: no ads, no subscription, no account, no tracking. Works offline.
 
 > **Status:** early development. The app shows scales and chords on the neck for all version 1
-> instruments and built-in tunings. Sound and your own tunings are still missing.
+> instruments and built-in tunings. Tap the neck to hear a note, or play the
+> whole scale or chord. Your own tunings are still missing.
 
 ## Planned for version 1
 
@@ -34,7 +35,8 @@ C D D♯ F G G♯ A♯.
 | Path | Content |
 |---|---|
 | `ScaleChords/` | The SwiftUI app |
-| `ScaleChordsTests/` | Tests for the app's settings |
+| `ScaleChordsTests/` | Tests for settings and sound |
+| `Tools/extract_soundfont.py` | Makes the small SoundFont in the app from a full one |
 | `Packages/MusicTheory/` | Notes, scales, chords, tunings and fretboard mapping. No UI code, no dependencies |
 
 ## Development
@@ -52,4 +54,13 @@ swift test
 
 ## License
 
-[MIT](LICENSE)
+The code is [MIT](LICENSE) licensed.
+
+The guitar and bass sounds come from MuseScore General 0.2, also under the MIT license; see
+[SoundFontLicense.txt](ScaleChords/Sounds/SoundFontLicense.txt) for its authors and terms. To
+rebuild the file, download `MuseScore_General.sf2` from
+<https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/> and run:
+
+```bash
+python3 Tools/extract_soundfont.py MuseScore_General.sf2 ScaleChords/Sounds/GuitarAndBass.sf2 27 33
+```

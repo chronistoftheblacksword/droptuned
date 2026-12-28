@@ -63,3 +63,12 @@ func spellsNotesForTheKey(root: NoteName, id: String, expected: String) throws {
         #expect(semitones == Set(semitones).sorted(), "\(formula.name)")
     }
 }
+
+@Test func ascendsFromTheLowestRootOnTheNeck() throws {
+    let lowE = Pitch(midi: 40)
+    let cMajor = ToneSet(root: NoteName(.c), formula: .major)
+    #expect(cMajor.ascendingPitches(from: lowE).map(\.midi) == [48, 50, 52, 53, 55, 57, 59, 60])
+
+    let eAdd9 = ToneSet(root: NoteName(.e), formula: try formula("add9"))
+    #expect(eAdd9.ascendingPitches(from: lowE).map(\.midi) == [40, 44, 47, 54])
+}

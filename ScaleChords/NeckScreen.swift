@@ -3,7 +3,9 @@ import SwiftUI
 
 struct NeckScreen: View {
     @Bindable var model: NeckModel
+    let player: NotePlayer
     @AppStorage("appearance") private var appearance = Appearance.system
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -13,7 +15,8 @@ struct NeckScreen: View {
                     fretboard: model.fretboard,
                     toneSet: model.toneSet,
                     noteLabel: model.settings.noteLabel,
-                    isLeftHanded: model.settings.isLeftHanded
+                    isLeftHanded: model.settings.isLeftHanded,
+                    onTap: { player.play($0, on: model.settings.instrument) }
                 )
                 .padding(.vertical, 8)
 
@@ -24,8 +27,27 @@ struct NeckScreen: View {
             }
             .navigationTitle("\(model.toneSet.root.description) \(model.formula.name)")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { playButton }
+        }
+        .task(id: model.settings.instrument) { player.prepare(for: model.settings.instrument) }
+        .onChange(of: model.settings) { player.stop() }
+        .onChange(of: scenePhase) {
+            if scenePhase == .background { player.suspend() }
         }
         .preferredColorScheme(appearance.colorScheme)
+    }
+
+    private var playButton: some View {
+        Button(
+            player.isPlayingSequence ? "Stop" : "Play",
+            systemImage: player.isPlayingSequence ? "stop.fill" : "play.fill"
+        ) {
+            if player.isPlayingSequence {
+                player.stop()
+            } else if let lowest = model.tuning.strings.min() {
+                player.play(model.toneSet, from: lowest, on: model.settings.instrument)
+            }
+        }
     }
 
     private var controls: some View {
@@ -72,6 +94,9 @@ struct NeckScreen: View {
                     Text("Dark").tag(Appearance.dark)
                 }
             }
+            Section {
+                NavigationLink("Sound Licenses") { LicensesScreen() }
+            }
         }
     }
 
@@ -110,5 +135,5 @@ private struct RootPicker: View {
 }
 
 #Preview {
-    NeckScreen(model: NeckModel())
+    NeckScreen(model: NeckModel(), player: NotePlayer())
 }

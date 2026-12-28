@@ -24,6 +24,10 @@ version 1 scope and what is deliberately left for later.
 - `NeckModel` owns the user's choices; `Settings` is saved as one JSON value in UserDefaults.
   Adding a non-optional field to `Settings` resets saved choices unless decoding handles it.
 - Light/dark choice is separate, in `@AppStorage("appearance")`.
+- `NotePlayer` plays `GuitarAndBass.sf2` through `AVAudioUnitSampler`. `Instrument.soundProgram`
+  must match the presets extracted by `Tools/extract_soundfont.py`. `SoundTests` measures pitch
+  and level offline; how it sounds has to be judged by the user.
+- `SoundFontLicense.txt` must stay in the app bundle and reachable from the screen.
 - Files in `ScaleChords/` and `ScaleChordsTests/` join their target automatically; no need to
   edit the project file.
 

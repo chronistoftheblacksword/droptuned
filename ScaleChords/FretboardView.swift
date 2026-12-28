@@ -8,6 +8,7 @@ struct FretboardView: View {
     let toneSet: ToneSet
     let noteLabel: NoteLabel
     let isLeftHanded: Bool
+    let onTap: (Pitch) -> Void
 
     private static let fretWidth: CGFloat = 54
     private static let rowHeight: CGFloat = 40
@@ -74,18 +75,30 @@ struct FretboardView: View {
         }
     }
 
-    @ViewBuilder
+    /// Every place on the neck can be played, but VoiceOver only stops at tones of the set.
     private func cell(string: Int, fret: Int) -> some View {
         let pitch = fretboard.pitch(string: string, fret: fret)
-        if let tone = toneSet.tone(at: pitch) {
+        let tone = toneSet.tone(at: pitch)
+        return Button {
+            onTap(pitch)
+        } label: {
+            cellContent(tone: tone, pitch: pitch, fret: fret)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tone.map { description(of: $0, string: string, fret: fret) } ?? "")
+        .accessibilityHidden(tone == nil)
+    }
+
+    @ViewBuilder
+    private func cellContent(tone: Tone?, pitch: Pitch, fret: Int) -> some View {
+        if let tone {
             ToneMarker(tone: tone, noteLabel: noteLabel)
-                .accessibilityElement()
-                .accessibilityLabel(description(of: tone, string: string, fret: fret))
         } else if fret == 0 {
             Text(pitch.name(preferring: .flats).description)
                 .font(.callout)
                 .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
         } else {
             Color.clear
         }
