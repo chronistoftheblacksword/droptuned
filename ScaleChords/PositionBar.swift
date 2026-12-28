@@ -4,6 +4,8 @@ import SwiftUI
 /// Chooses between the whole neck and one hand position.
 struct PositionBar: View {
     @Bindable var model: NeckModel
+    /// Adds the scale or chord, for when the bar takes the place of the screen's title.
+    var showsTitle = false
 
     var body: some View {
         HStack {
@@ -30,11 +32,17 @@ struct PositionBar: View {
                 }
             }
         } label: {
-            Text(model.position.map(title) ?? "Whole Neck")
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(minWidth: 190, minHeight: 44)
+            VStack(spacing: 0) {
+                if showsTitle {
+                    Text(model.shownToneSet.title).font(.headline)
+                }
+                Text(model.position.map(title) ?? "Whole Neck")
+                    .font(showsTitle ? .caption : .body)
+                    .monospacedDigit()
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(minWidth: 190, minHeight: 44)
         }
         .accessibilityIdentifier("position")
     }

@@ -37,6 +37,9 @@ title ScaleChords; changing the bundle identifier would lose saved tunings on th
 - `NotePlayer` reads `tempo` and `isLooping` at every step, so both work while playing. It saves
   them itself, apart from `Settings`.
 - While playing, use `NotePlayer.change(to:)` for new steps so the beat carries on; `play` starts over.
+- `NeckScreen` holds what changes while playing; what is set up once belongs in `SettingsScreen`.
+- `PlaybackBar` is one view, not separate toolbar items: iOS hides items that do not fit in a menu.
+  Check layout changes on the narrowest simulator (iPhone 17e), in both orientations.
 - `NeckView` draws the bare neck; `FretboardView` and `IdentifyScreen` fill in the notes.
 - `SoundFontLicense.txt` must stay in the app bundle and reachable from the screen.
 - Files in the three `ScaleChords*` folders join their target automatically; no need to

@@ -33,6 +33,7 @@ final class NotePlayer {
     }
 
     static let tempoRange = 40...300
+    static let tempoStep = 5
     private static let beatsPerBar = 4
     private static let defaultTempo = 150
     private static let tempoKey = "tempo"
@@ -68,6 +69,11 @@ final class NotePlayer {
         playsNotes = defaults.object(forKey: Self.notesKey) as? Bool ?? true
         connect()
         observeAudioSystem()
+    }
+
+    /// Stays within `tempoRange`.
+    func stepTempo(by step: Int) {
+        tempo = min(max(tempo + step, Self.tempoRange.lowerBound), Self.tempoRange.upperBound)
     }
 
     private func connect() {

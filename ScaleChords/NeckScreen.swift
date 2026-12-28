@@ -28,6 +28,13 @@ struct NeckScreen: View {
                     PositionBar(model: model)
                         .padding(.bottom, 8)
                     controls
+                        .safeAreaBar(edge: .bottom) {
+                            PlaybackBar(model: model, player: player)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 4)
+                                .glassEffect()
+                                .padding(.horizontal)
+                        }
                 }
             }
             .navigationTitle(model.shownToneSet.title)
@@ -35,7 +42,9 @@ struct NeckScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if verticalSizeClass == .compact {
-                    ToolbarItem(placement: .topBarLeading) { PositionBar(model: model) }
+                    ToolbarItem(placement: .topBarLeading) {
+                        PositionBar(model: model, showsTitle: true)
+                    }
                 } else {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Identify", systemImage: "magnifyingglass") {
@@ -44,9 +53,14 @@ struct NeckScreen: View {
                         }
                     }
                 }
-                ToolbarItemGroup(placement: .primaryAction) {
+                ToolbarItem(placement: .primaryAction) {
                     Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
-                    playButton
+                }
+                if verticalSizeClass == .compact {
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                    ToolbarItem(placement: .primaryAction) {
+                        PlaybackBar(model: model, player: player)
+                    }
                 }
             }
             .navigationDestination(isPresented: $isIdentifying) {
@@ -68,19 +82,6 @@ struct NeckScreen: View {
         .preferredColorScheme(appearance.colorScheme)
     }
 
-    private var playButton: some View {
-        Button(
-            player.isPlayingSequence ? "Stop" : "Play",
-            systemImage: player.isPlayingSequence ? "stop.fill" : "play.fill"
-        ) {
-            if player.isPlayingSequence {
-                player.stop()
-            } else {
-                player.play(model.playbackSteps, on: model.settings.instrument)
-            }
-        }
-    }
-
     private var controls: some View {
         Form {
             Section("Root") {
@@ -100,24 +101,6 @@ struct NeckScreen: View {
             }
             if model.formula.kind == .scale {
                 ScaleChordsSection(model: model)
-            }
-            Section("Playback") {
-                LabeledContent("Tempo", value: "\(player.tempo) BPM")
-                Slider(
-                    value: Binding {
-                        Double(player.tempo)
-                    } set: {
-                        player.tempo = Int($0)
-                    },
-                    in: Double(NotePlayer.tempoRange.lowerBound)...Double(
-                        NotePlayer.tempoRange.upperBound),
-                    step: 5
-                ) {
-                    Text("Tempo")
-                }
-                .accessibilityValue("\(player.tempo) beats per minute")
-                Toggle("Loop", isOn: $player.isLooping)
-                Toggle("Metronome", isOn: $player.isClickOn)
             }
         }
     }

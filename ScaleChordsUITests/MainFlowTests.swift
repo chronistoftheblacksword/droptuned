@@ -90,6 +90,9 @@ final class MainFlowTests: XCTestCase {
         XCTAssertGreaterThan(app.frame.width, app.frame.height)
         app.buttons["Higher Position"].tap()
         app.buttons["Lower Position"].firstMatch.tap()
+        for name in ["Loop", "Metronome", "Slower", "Faster", "Play", "Settings"] {
+            XCTAssertTrue(app.descendants(matching: .any)[name].firstMatch.isHittable, name)
+        }
         attachScreenshot("Landscape")
         // The fret numbers below the lowest string need 24 points as well.
         XCTAssertLessThanOrEqual(lowest.frame.maxY + 24, app.frame.maxY)
@@ -117,13 +120,17 @@ final class MainFlowTests: XCTestCase {
     }
 
     @MainActor func testLoopKeepsPlayingWhileThePositionChanges() {
-        let loop = app.switches["Loop"]
-        scroll(to: loop)
-        // The row is the element, but only the switch at its end reacts.
-        loop.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        XCTAssertEqual(loop.value as? String, "1")
+        let loop = app.descendants(matching: .any)["Loop"].firstMatch
+        loop.tap()
+        XCTAssertTrue(loop.isSelected || loop.value as? String == "1", loop.debugDescription)
 
         app.buttons["Play"].tap()
+        let tempo = app.descendants(matching: .any)["tempo"].firstMatch
+        XCTAssertEqual(tempo.value as? String, "150 beats per minute")
+        app.buttons["Faster"].tap()
+        XCTAssertEqual(tempo.value as? String, "155 beats per minute")
+        app.buttons["Slower"].tap()
+        XCTAssertEqual(tempo.value as? String, "150 beats per minute")
         app.buttons["Higher Position"].tap()
         XCTAssertTrue(app.buttons["Stop"].exists)
         attachScreenshot("Looping")
@@ -205,7 +212,7 @@ final class MainFlowTests: XCTestCase {
     }
 
     @MainActor private func attachScreenshot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
