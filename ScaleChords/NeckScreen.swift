@@ -5,6 +5,7 @@ struct NeckScreen: View {
     @Bindable var model: NeckModel
     @Bindable var player: NotePlayer
     @AppStorage("appearance") private var appearance = Appearance.system
+    @State private var isIdentifying = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -33,16 +34,24 @@ struct NeckScreen: View {
             .toolbar {
                 if verticalSizeClass == .compact {
                     ToolbarItem(placement: .topBarLeading) { PositionBar(model: model) }
+                } else {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Identify", systemImage: "magnifyingglass") {
+                            player.stop()
+                            isIdentifying = true
+                        }
+                    }
                 }
                 ToolbarItem(placement: .primaryAction) { playButton }
+            }
+            .navigationDestination(isPresented: $isIdentifying) {
+                IdentifyScreen(model: model, player: player)
             }
         }
         .task(id: model.settings.instrument) { player.prepare(for: model.settings.instrument) }
         // While playing, carry on with the new position, scale or tuning.
         .onChange(of: model.playbackSteps) {
-            if player.isPlayingSequence {
-                player.play(model.playbackSteps, on: model.settings.instrument)
-            }
+            if player.isPlayingSequence { player.change(to: model.playbackSteps) }
         }
         // Both hands are on the instrument, so keep the screen from locking.
         .onChange(of: player.isPlayingSequence) {
@@ -84,7 +93,16 @@ struct NeckScreen: View {
             if model.formula.kind == .scale {
                 ScaleChordsSection(model: model)
             }
-            Section("Playback") {
+            if model.toneSet.allowsThreeNotesPerString {
+                Section("Hand Positions") {
+                    Picker("Hand Positions", selection: $model.positionSystem) {
+                        Text("Four Frets").tag(PositionSystem.fourFrets)
+                        Text("Three per String").tag(PositionSystem.threeNotesPerString)
+                    }
+                    .pickerStyle(.segmented)
+                }
+            }
+            Section {
                 LabeledContent("Tempo", value: "\(player.tempo) BPM")
                 Slider(
                     value: Binding {
@@ -100,6 +118,13 @@ struct NeckScreen: View {
                 }
                 .accessibilityValue("\(player.tempo) beats per minute")
                 Toggle("Loop", isOn: $player.isLooping)
+                Toggle("Metronome", isOn: $player.isClickOn)
+                Toggle("Count-In", isOn: $player.countsIn)
+                Toggle("Play Notes", isOn: $player.playsNotes)
+            } header: {
+                Text("Playback")
+            } footer: {
+                Text("Turn off Play Notes to follow the lights and play them yourself.")
             }
             Section {
                 Picker("Instrument", selection: $model.settings.instrument) {

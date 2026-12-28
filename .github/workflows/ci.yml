@@ -31,7 +31,8 @@ jobs:
         run: swift test
         working-directory: Packages/MusicTheory
 
-      # The UI tests are slow and run locally.
+      # Run locally only: the UI tests, which are slow, and NotePlayerTests, which need audio
+      # output. Its start can time out on these machines, and iOS then ends the whole test app.
       - name: Build and test the app
         run: >
           xcodebuild test
@@ -39,3 +40,4 @@ jobs:
           -scheme ScaleChords
           -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
           -only-testing:ScaleChordsTests
+          -skip-testing:ScaleChordsTests/NotePlayerTests

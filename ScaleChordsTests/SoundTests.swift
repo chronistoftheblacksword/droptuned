@@ -26,6 +26,15 @@ struct SoundTests {
         #expect(peak > 0.05 && peak < 1, "peak \(peak)")
     }
 
+    @Test func clickIsShortAndDoesNotClip() throws {
+        let buffer = ClickSound.buffer(frequency: 1_600)
+        let channel = try #require(buffer.floatChannelData)[0]
+        let samples = UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)).map(abs)
+        #expect(samples.max()! > 0.3 && samples.max()! < 1)
+        // Ending in the middle of a sound would crackle.
+        #expect(samples.suffix(20).max()! < 0.01)
+    }
+
     private func render(_ notes: [Int], on instrument: Instrument) throws -> [Float] {
         let engine = AVAudioEngine()
         let sampler = AVAudioUnitSampler()

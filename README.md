@@ -16,11 +16,12 @@ one hand position, set a tempo and practise along with the loop.
   6 and 7-string guitar and 4, 5 and 6-string bass.
 - **Scales and chords.** 13 scales, including modes, pentatonics and blues, and 20 chord types.
 - **Hand positions.** Step along the neck one position at a time, including the five pentatonic
-  boxes.
+  boxes, or play seven-note scales with three notes per string.
 - **Chords in a scale.** See which triads and seventh chords fit, and tap one to show it in the same
   place on the neck.
-- **Playback.** Tap a note to hear it, or loop a scale, chord or position at 40 to 300 BPM. The
-  playing note lights up.
+- **Playback.** Tap a note to hear it, or loop a scale, chord or position at 40 to 300 BPM, with
+  metronome and count-in. The playing note lights up. Mute the notes to play them yourself.
+- **Identify.** Tap notes on the neck to find out which chords and scales they belong to.
 - **Correct note names.** C minor has an E♭, not a D♯.
 - **Your view.** Note names or degrees, left-handed neck, light or dark, and a full-width neck in
   landscape.
@@ -71,8 +72,8 @@ If you plan to commit, turn on the hook that keeps your team ID out of the proje
 git config core.hooksPath .githooks
 ```
 
-Bug reports and ideas are welcome as issues. Some ideas so far: metronome, three-notes-per-string
-positions, chord and scale identification, chord fingerings, capo, 8-string guitar.
+Bug reports and ideas are welcome as issues. Some ideas so far: chord fingerings, capo, 8-string
+guitar.
 
 ## License
 

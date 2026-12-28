@@ -91,3 +91,32 @@ func matchesKnownShapes(
         .handPositions(of: ToneSet(root: NoteName(.c), formula: .major))
     #expect(positions.isEmpty)
 }
+
+@Test func threeNotesPerString() throws {
+    let fretboard = Fretboard(tuning: Instrument.guitar6.standardTuning)
+    let gMajor = ToneSet(root: NoteName(.g), formula: .major)
+    let positions = fretboard.handPositions(of: gMajor, system: .threeNotesPerString)
+    #expect(tab(try #require(positions.first { $0.startFret == 3 }), strings: 6)
+        == "3 5 7 | 3 5 7 | 4 5 7 | 4 5 7 | 5 7 8 | 5 7 8")
+    #expect(Set(positions.map(\.number)) == Set(1...7))
+
+    // Too few notes for three on a string, so the boxes stay as they are.
+    let pentatonic = ToneSet(root: NoteName(.a), formula: try formula("minor-pentatonic"))
+    #expect(
+        fretboard.handPositions(of: pentatonic, system: .threeNotesPerString)
+            == fretboard.handPositions(of: pentatonic))
+}
+
+@Test func threeNotesPerStringWorksOnAnyInstrumentAndTuning() {
+    for instrument in Instrument.allCases {
+        for tuning in instrument.tunings {
+            for formula in Formula.scales where formula.degrees.count == 7 {
+                let positions = Fretboard(tuning: tuning).handPositions(
+                    of: ToneSet(root: NoteName(.c), formula: formula), system: .threeNotesPerString)
+                let context = "\(instrument) \(tuning.name) \(formula.name)"
+                #expect(Set(positions.map(\.number)).count == 7, "\(context)")
+                #expect(positions.allSatisfy { $0.places.count == 3 * instrument.stringCount })
+            }
+        }
+    }
+}
