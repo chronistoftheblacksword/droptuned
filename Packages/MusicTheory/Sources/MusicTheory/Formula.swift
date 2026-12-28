@@ -8,15 +8,19 @@ public struct Formula: Hashable, Identifiable, Sendable {
     public let name: String
     public let kind: Kind
     public let degrees: [Degree]
+    /// What follows the root in a chord symbol, such as "m7". Nil for scales.
+    public let symbol: String?
 }
 
 extension Formula {
     private static func scale(_ id: String, _ name: String, _ degrees: [Degree]) -> Formula {
-        Formula(id: id, name: name, kind: .scale, degrees: degrees)
+        Formula(id: id, name: name, kind: .scale, degrees: degrees, symbol: nil)
     }
 
-    private static func chord(_ id: String, _ name: String, _ degrees: [Degree]) -> Formula {
-        Formula(id: id, name: name, kind: .chord, degrees: degrees)
+    private static func chord(
+        _ id: String, _ name: String, _ symbol: String, _ degrees: [Degree]
+    ) -> Formula {
+        Formula(id: id, name: name, kind: .chord, degrees: degrees, symbol: symbol)
     }
 
     // MARK: Scales
@@ -53,25 +57,32 @@ extension Formula {
     // MARK: Chords
 
     public static let chords: [Formula] = [
-        chord("maj", "Major", [1, 3, 5]),
-        chord("min", "Minor", [1, .flat(3), 5]),
-        chord("5", "Power Chord (5)", [1, 5]),
-        chord("dim", "Diminished", [1, .flat(3), .flat(5)]),
-        chord("aug", "Augmented", [1, 3, .sharp(5)]),
-        chord("sus2", "Suspended 2nd", [1, 2, 5]),
-        chord("sus4", "Suspended 4th", [1, 4, 5]),
-        chord("6", "Major 6th", [1, 3, 5, 6]),
-        chord("min6", "Minor 6th", [1, .flat(3), 5, 6]),
-        chord("7", "Dominant 7th", [1, 3, 5, .flat(7)]),
-        chord("maj7", "Major 7th", [1, 3, 5, 7]),
-        chord("min7", "Minor 7th", [1, .flat(3), 5, .flat(7)]),
-        chord("min7b5", "Half-Diminished (m7♭5)", [1, .flat(3), .flat(5), .flat(7)]),
-        chord("dim7", "Diminished 7th", [1, .flat(3), .flat(5), Degree(7, -2)]),
-        chord("add9", "Added 9th", [1, 3, 5, 9]),
-        chord("9", "Dominant 9th", [1, 3, 5, .flat(7), 9]),
-        chord("maj9", "Major 9th", [1, 3, 5, 7, 9]),
-        chord("min9", "Minor 9th", [1, .flat(3), 5, .flat(7), 9]),
+        chord("maj", "Major", "", [1, 3, 5]),
+        chord("min", "Minor", "m", [1, .flat(3), 5]),
+        chord("5", "Power Chord (5)", "5", [1, 5]),
+        chord("dim", "Diminished", "°", [1, .flat(3), .flat(5)]),
+        chord("aug", "Augmented", "+", [1, 3, .sharp(5)]),
+        chord("sus2", "Suspended 2nd", "sus2", [1, 2, 5]),
+        chord("sus4", "Suspended 4th", "sus4", [1, 4, 5]),
+        chord("6", "Major 6th", "6", [1, 3, 5, 6]),
+        chord("min6", "Minor 6th", "m6", [1, .flat(3), 5, 6]),
+        chord("7", "Dominant 7th", "7", [1, 3, 5, .flat(7)]),
+        chord("maj7", "Major 7th", "maj7", [1, 3, 5, 7]),
+        chord("min7", "Minor 7th", "m7", [1, .flat(3), 5, .flat(7)]),
+        chord("min7b5", "Half-Diminished (m7♭5)", "m7♭5", [1, .flat(3), .flat(5), .flat(7)]),
+        chord("dim7", "Diminished 7th", "°7", [1, .flat(3), .flat(5), Degree(7, -2)]),
+        chord("min-maj7", "Minor-Major 7th", "mMaj7", [1, .flat(3), 5, 7]),
+        chord("aug-maj7", "Augmented Major 7th", "+maj7", [1, 3, .sharp(5), 7]),
+        chord("add9", "Added 9th", "add9", [1, 3, 5, 9]),
+        chord("9", "Dominant 9th", "9", [1, 3, 5, .flat(7), 9]),
+        chord("maj9", "Major 9th", "maj9", [1, 3, 5, 7, 9]),
+        chord("min9", "Minor 9th", "m9", [1, .flat(3), 5, .flat(7), 9]),
     ]
+
+    static let triads = chords.filter { ["maj", "min", "dim", "aug"].contains($0.id) }
+    static let sevenths = chords.filter {
+        ["7", "maj7", "min7", "min7b5", "dim7", "min-maj7", "aug-maj7"].contains($0.id)
+    }
 
     // MARK: Groups
 

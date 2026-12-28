@@ -26,7 +26,14 @@ final class NeckModel {
     @ObservationIgnored private let defaults: UserDefaults
 
     var settings: Settings {
-        didSet { save(settings, forKey: Self.settingsKey) }
+        didSet {
+            if settings.rootPitchClass != oldValue.rootPitchClass
+                || settings.formulaID != oldValue.formulaID
+            {
+                shownChord = nil
+            }
+            save(settings, forKey: Self.settingsKey)
+        }
     }
 
     /// The user's own tunings by `Instrument.rawValue`.
@@ -89,6 +96,13 @@ final class NeckModel {
         set { settings.formulaID = newValue.id }
     }
 
+    /// A chord of the chosen scale that the neck shows instead of the whole scale. Not saved.
+    var shownChord: ToneSet?
+
+    /// What the neck shows and the play button plays.
+    var shownToneSet: ToneSet { shownChord ?? toneSet }
+
+    /// The chosen scale or chord.
     var toneSet: ToneSet { toneSet(onRoot: settings.rootPitchClass) }
 
     /// The chosen scale or chord on another root, used to label the root buttons.
@@ -100,7 +114,7 @@ final class NeckModel {
 
     // MARK: Positions
 
-    var positions: [HandPosition] { fretboard.handPositions(of: toneSet) }
+    var positions: [HandPosition] { fretboard.handPositions(of: shownToneSet) }
 
     /// The position nearest to the chosen place, so that a new root or scale stays in that area
     /// of the neck. Nil shows the whole neck.
@@ -136,8 +150,8 @@ final class NeckModel {
     var playbackSteps: [[Pitch]] {
         if let position { return upAndDown(position.places.map(\.pitch)) }
         guard let lowest = tuning.strings.min() else { return [] }
-        let pitches = toneSet.ascendingPitches(from: lowest)
-        return switch formula.kind {
+        let pitches = shownToneSet.ascendingPitches(from: lowest)
+        return switch shownToneSet.formula.kind {
         case .scale: upAndDown(pitches)
         case .chord: pitches.map { [$0] } + [pitches]
         }

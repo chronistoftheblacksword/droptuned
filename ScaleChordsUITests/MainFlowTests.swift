@@ -104,6 +104,20 @@ final class MainFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 2))
     }
 
+    @MainActor func testShowingAChordOfTheScale() {
+        let chord = app.buttons["D Minor"]
+        scroll(to: chord)
+        chord.tap()
+        XCTAssertTrue(app.navigationBars["D Minor"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["String 5, fret 5: D, root"].exists)
+        XCTAssertFalse(app.buttons["String 5, fret 3: C, root"].exists)
+        attachScreenshot("Chord")
+
+        chord.tap()
+        XCTAssertTrue(app.navigationBars["C Major (Ionian)"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["String 5, fret 3: C, root"].exists)
+    }
+
     @MainActor func testPlayButtonAndNeck() {
         app.buttons["Play"].tap()
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 2))

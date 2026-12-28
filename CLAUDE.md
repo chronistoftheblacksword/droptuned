@@ -25,6 +25,8 @@ version 1 scope and what is deliberately left for later.
 - Custom tunings are stored per instrument and chosen by name, so names must be unique within an
   instrument (built-ins included).
 - Light/dark choice is separate, in `@AppStorage("appearance")`.
+- `NeckModel.toneSet` is what the user picked, `shownToneSet` what the neck shows: the same, or one
+  chord of the scale. Use the latter for anything on the neck or in playback.
 - `Fretboard.handPositions(of:)` finds positions by rule (four frets, no tone left out), not from
   stored shapes. `HandPositionTests` compares them with known boxes.
 - New fields in `Settings` must be optional, like `positionFret`, or saved choices are lost.

@@ -15,6 +15,7 @@ Free and open source: no ads, no subscription, no account, no tracking. Works of
   drop A (7-string guitar), and your own saved tunings
 - **Scales:** major, natural, harmonic and melodic minor, modes, pentatonics, blues
 - **Chords:** all chord tones across the neck
+- **Chords in a scale:** the triads and seventh chords of the scale, one tap away
 - **Fretboard:** frets 0–24, highlighted root, note or degree labels, left-handed view
 - **Appearance:** light, dark, or following the system
 - **Positions:** the whole neck, or one hand position at a time, including the pentatonic boxes
@@ -22,8 +23,7 @@ Free and open source: no ads, no subscription, no account, no tracking. Works of
   loop; the playing note lights up
 - Reopens with the last instrument, tuning and scale
 
-**Later:** playable chord fingerings, three-notes-per-string positions, chords within a scale, chord and scale
-identification, capo, guitars with 8 or more strings, metronome.
+**Later:** playable chord fingerings, three-notes-per-string positions, chord and scale identification, capo, guitars with 8 or more strings, metronome.
 
 ## How it works
 

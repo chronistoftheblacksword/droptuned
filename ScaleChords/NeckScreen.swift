@@ -13,7 +13,7 @@ struct NeckScreen: View {
             VStack(spacing: 0) {
                 FretboardView(
                     fretboard: model.fretboard,
-                    toneSet: model.toneSet,
+                    toneSet: model.shownToneSet,
                     position: model.position,
                     noteLabel: model.settings.noteLabel,
                     isLeftHanded: model.settings.isLeftHanded,
@@ -29,7 +29,7 @@ struct NeckScreen: View {
                     controls
                 }
             }
-            .navigationTitle("\(model.toneSet.root.description) \(model.formula.name)")
+            .navigationTitle(model.shownToneSet.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if verticalSizeClass == .compact {
@@ -84,6 +84,9 @@ struct NeckScreen: View {
                 .pickerStyle(.navigationLink)
                 LabeledContent("Notes", value: list(model.toneSet.tones.map(\.name)))
                 LabeledContent("Degrees", value: list(model.toneSet.tones.map(\.degree)))
+            }
+            if model.formula.kind == .scale {
+                ScaleChordsSection(model: model)
             }
             Section("Playback") {
                 LabeledContent("Tempo", value: "\(player.tempo) BPM")
@@ -146,25 +149,21 @@ private struct RootPicker: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6)) {
             ForEach(0..<12, id: \.self) { pitchClass in
                 let isSelected = pitchClass == model.settings.rootPitchClass
-                Button {
+                ChoiceButton(
+                    title: model.toneSet(onRoot: pitchClass).root.description,
+                    isSelected: isSelected
+                ) {
                     model.settings.rootPitchClass = pitchClass
-                } label: {
-                    Text(model.toneSet(onRoot: pitchClass).root.description)
-                        .fontWeight(isSelected ? .bold : .regular)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(isSelected ? .black : .primary)
-                        .background(
-                            isSelected ? Color.orange : Color(.tertiarySystemFill),
-                            in: .rect(cornerRadius: 8))
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(.vertical, 4)
     }
+}
+
+extension ToneSet {
+    /// Such as "C Natural Minor (Aeolian)".
+    var title: String { "\(root) \(formula.name)" }
 }
 
 #Preview {

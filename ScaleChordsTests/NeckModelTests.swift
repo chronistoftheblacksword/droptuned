@@ -125,4 +125,35 @@ struct NeckModelTests {
         #expect(model.playbackSteps.map { $0.map(\.midi) }
             == [48, 52, 55, 60, 64, 67, 72, 67, 64, 60, 55, 52, 48].map { [$0] })
     }
+
+    @Test func aChordOfTheScaleStaysInPlaceAndKeepsTheScale() throws {
+        let model = NeckModel(defaults: defaults)
+        model.formula = .naturalMinor
+        model.selectedStartFret = 8
+        let gMinor = try #require(model.toneSet.triadsInScale.first { $0.chordSymbol == "Gm" })
+
+        model.shownChord = gMinor
+        #expect(model.shownToneSet == gMinor)
+        #expect(model.formula == .naturalMinor)
+        let position = try #require(model.position)
+        #expect(abs(position.startFret - 8) <= 2)
+        #expect(position.places.allSatisfy { [7, 10, 2].contains($0.pitch.pitchClass) })
+
+        model.shownChord = nil
+        #expect(model.position?.startFret == 8)
+        #expect(model.shownToneSet == model.toneSet)
+    }
+
+    @Test func aNewScaleOrRootDropsTheShownChord() {
+        let model = NeckModel(defaults: defaults)
+        model.shownChord = model.toneSet.triadsInScale[1]
+        model.settings.isLeftHanded = true
+        #expect(model.shownChord != nil)
+        model.settings.rootPitchClass = 5
+        #expect(model.shownChord == nil)
+
+        model.shownChord = model.toneSet.triadsInScale[1]
+        model.formula = .naturalMinor
+        #expect(model.shownChord == nil)
+    }
 }
