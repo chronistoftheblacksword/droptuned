@@ -76,14 +76,9 @@ final class MainFlowTests: XCTestCase {
     }
 
     @MainActor func testSevenStringsFitInLandscape() {
-        app.terminate()
-        let settings = #"{"instrument":"guitar7","tuningName":"Drop A","rootPitchClass":9,"#
-            + #""formulaID":"minor-pentatonic","noteLabel":"notes","isLeftHanded":false}"#
-        let hex = settings.utf8.map { String(format: "%02x", $0) }.joined()
-        app.launchArguments = ["-settings", "<\(hex)>", "-customTunings", "<7b7d>"]
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        app.launch()
+        relaunchWithSevenStringsInDropA()
 
         let lowest = app.buttons["String 7, open: A, root"]
         XCTAssertTrue(lowest.waitForExistence(timeout: 5))
@@ -98,6 +93,30 @@ final class MainFlowTests: XCTestCase {
         XCTAssertLessThanOrEqual(lowest.frame.maxY + 24, app.frame.maxY)
         let highest = app.buttons["String 1, fret 3: G, degree ♭7"]
         XCTAssertGreaterThanOrEqual(highest.frame.minY, app.navigationBars.firstMatch.frame.maxY)
+    }
+
+    @MainActor func testAllNotesFollowTheTuning() {
+        relaunchWithSevenStringsInDropA(appearance: "dark")
+        app.buttons["Settings"].tap()
+        app.buttons["All Notes"].tap()
+        XCTAssertTrue(app.navigationBars["All Notes"].waitForExistence(timeout: 5))
+        // Drop A lowers the thickest string from B to A. The string above it is E.
+        for note in ["String 7, open: A", "String 7, fret 1: B♭", "String 7, fret 3: C",
+            "String 6, fret 1: F", "String 1, open: E"]
+        {
+            XCTAssertTrue(app.buttons[note].isHittable, note)
+        }
+        app.buttons["String 7, fret 3: C"].tap()
+        attachScreenshot("AllNotes")
+
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let lowest = app.buttons["String 7, open: A"]
+        XCTAssertTrue(lowest.waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        XCTAssertLessThanOrEqual(lowest.frame.maxY + 24, app.frame.maxY)
+        attachScreenshot("AllNotesLandscape")
     }
 
     @MainActor func testSteppingThroughPositions() {
@@ -181,6 +200,17 @@ final class MainFlowTests: XCTestCase {
         app.buttons["Play"].tap()
         app.buttons["String 5, fret 3: C, root"].tap()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor private func relaunchWithSevenStringsInDropA(appearance: String = "system") {
+        app.terminate()
+        let settings = #"{"instrument":"guitar7","tuningName":"Drop A","rootPitchClass":9,"#
+            + #""formulaID":"minor-pentatonic","noteLabel":"notes","isLeftHanded":false}"#
+        let hex = settings.utf8.map { String(format: "%02x", $0) }.joined()
+        app.launchArguments = [
+            "-settings", "<\(hex)>", "-customTunings", "<7b7d>", "-appearance", appearance,
+        ]
+        app.launch()
     }
 
     /// A list row is one element whose label joins all its texts.
