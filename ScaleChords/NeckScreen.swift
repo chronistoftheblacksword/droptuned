@@ -6,6 +6,7 @@ struct NeckScreen: View {
     @Bindable var player: NotePlayer
     @AppStorage("appearance") private var appearance = Appearance.system
     @State private var isIdentifying = false
+    @State private var isShowingSettings = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -30,6 +31,7 @@ struct NeckScreen: View {
                 }
             }
             .navigationTitle(model.shownToneSet.title)
+            .navigationSubtitle("\(model.settings.instrument.name) · \(model.tuning.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if verticalSizeClass == .compact {
@@ -42,10 +44,16 @@ struct NeckScreen: View {
                         }
                     }
                 }
-                ToolbarItem(placement: .primaryAction) { playButton }
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
+                    playButton
+                }
             }
             .navigationDestination(isPresented: $isIdentifying) {
                 IdentifyScreen(model: model, player: player)
+            }
+            .navigationDestination(isPresented: $isShowingSettings) {
+                SettingsScreen(model: model, player: player)
             }
         }
         .task(id: model.settings.instrument) { player.prepare(for: model.settings.instrument) }
@@ -93,16 +101,7 @@ struct NeckScreen: View {
             if model.formula.kind == .scale {
                 ScaleChordsSection(model: model)
             }
-            if model.toneSet.allowsThreeNotesPerString {
-                Section("Hand Positions") {
-                    Picker("Hand Positions", selection: $model.positionSystem) {
-                        Text("Four Frets").tag(PositionSystem.fourFrets)
-                        Text("Three per String").tag(PositionSystem.threeNotesPerString)
-                    }
-                    .pickerStyle(.segmented)
-                }
-            }
-            Section {
+            Section("Playback") {
                 LabeledContent("Tempo", value: "\(player.tempo) BPM")
                 Slider(
                     value: Binding {
@@ -119,40 +118,6 @@ struct NeckScreen: View {
                 .accessibilityValue("\(player.tempo) beats per minute")
                 Toggle("Loop", isOn: $player.isLooping)
                 Toggle("Metronome", isOn: $player.isClickOn)
-                Toggle("Count-In", isOn: $player.countsIn)
-                Toggle("Play Notes", isOn: $player.playsNotes)
-            } header: {
-                Text("Playback")
-            } footer: {
-                Text("Turn off Play Notes to follow the lights and play them yourself.")
-            }
-            Section {
-                Picker("Instrument", selection: $model.settings.instrument) {
-                    ForEach(Instrument.allCases) { Text($0.name).tag($0) }
-                }
-                Picker("Tuning", selection: $model.tuning) {
-                    ForEach(model.tunings, id: \.self) {
-                        Text($0.name).tag($0)
-                    }
-                }
-                LabeledContent("Open Strings", value: model.tuning.openStringNames)
-                NavigationLink("My Tunings") { TuningsScreen(model: model, player: player) }
-            }
-            Section("Display") {
-                Picker("Labels", selection: $model.settings.noteLabel) {
-                    Text("Notes").tag(NoteLabel.notes)
-                    Text("Degrees").tag(NoteLabel.degrees)
-                }
-                .pickerStyle(.segmented)
-                Toggle("Left-Handed", isOn: $model.settings.isLeftHanded)
-                Picker("Appearance", selection: $appearance) {
-                    Text("System").tag(Appearance.system)
-                    Text("Light").tag(Appearance.light)
-                    Text("Dark").tag(Appearance.dark)
-                }
-            }
-            Section {
-                NavigationLink("Sound Licenses") { LicensesScreen() }
             }
         }
     }

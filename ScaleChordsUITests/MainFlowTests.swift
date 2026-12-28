@@ -39,6 +39,9 @@ final class MainFlowTests: XCTestCase {
 
         // The neck shows the new tuning: C moved from fret 8 to 11 on the low string.
         app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        attachScreenshot("Settings")
+        app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["String 6, fret 11: C, root"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["String 6, fret 8: C, root"].exists)
         attachScreenshot("Main")
@@ -179,7 +182,9 @@ final class MainFlowTests: XCTestCase {
     }
 
     @MainActor private func openMyTunings() {
+        app.buttons["Settings"].tap()
         let link = app.buttons["My Tunings"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
         scroll(to: link)
         link.tap()
     }
