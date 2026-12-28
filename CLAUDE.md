@@ -40,6 +40,12 @@ title ScaleChords; changing the bundle identifier would lose saved tunings on th
 - Files in the three `ScaleChords*` folders join their target automatically; no need to
   edit the project file.
 
+## GitHub
+
+- `main` is protected: work on a branch and open a pull request. "Build and test" and "Audit
+  workflows" must pass before merging; no approval is needed.
+- CI skips the UI tests and `NotePlayerTests`, so run the full suite locally before a pull request.
+
 ## Project file and signing
 
 - Team ID and bundle prefix come from `Config/Local.xcconfig` (ignored by git). Before committing,
