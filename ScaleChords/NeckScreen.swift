@@ -3,7 +3,7 @@ import SwiftUI
 
 struct NeckScreen: View {
     @Bindable var model: NeckModel
-    let player: NotePlayer
+    @Bindable var player: NotePlayer
     @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -17,7 +17,8 @@ struct NeckScreen: View {
                     position: model.position,
                     noteLabel: model.settings.noteLabel,
                     isLeftHanded: model.settings.isLeftHanded,
-                    onTap: { player.play($0, on: model.settings.instrument) }
+                    player: player,
+                    instrument: model.settings.instrument
                 )
                 .padding(.vertical, 8)
 
@@ -38,7 +39,16 @@ struct NeckScreen: View {
             }
         }
         .task(id: model.settings.instrument) { player.prepare(for: model.settings.instrument) }
-        .onChange(of: model.settings) { player.stop() }
+        // While playing, carry on with the new position, scale or tuning.
+        .onChange(of: model.playbackSteps) {
+            if player.isPlayingSequence {
+                player.play(model.playbackSteps, on: model.settings.instrument)
+            }
+        }
+        // Both hands are on the instrument, so keep the screen from locking.
+        .onChange(of: player.isPlayingSequence) {
+            UIApplication.shared.isIdleTimerDisabled = player.isPlayingSequence
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .background { player.suspend() }
         }
@@ -74,6 +84,23 @@ struct NeckScreen: View {
                 .pickerStyle(.navigationLink)
                 LabeledContent("Notes", value: list(model.toneSet.tones.map(\.name)))
                 LabeledContent("Degrees", value: list(model.toneSet.tones.map(\.degree)))
+            }
+            Section("Playback") {
+                LabeledContent("Tempo", value: "\(player.tempo) BPM")
+                Slider(
+                    value: Binding {
+                        Double(player.tempo)
+                    } set: {
+                        player.tempo = Int($0)
+                    },
+                    in: Double(NotePlayer.tempoRange.lowerBound)...Double(
+                        NotePlayer.tempoRange.upperBound),
+                    step: 5
+                ) {
+                    Text("Tempo")
+                }
+                .accessibilityValue("\(player.tempo) beats per minute")
+                Toggle("Loop", isOn: $player.isLooping)
             }
             Section {
                 Picker("Instrument", selection: $model.settings.instrument) {

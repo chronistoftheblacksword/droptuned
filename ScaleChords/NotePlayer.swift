@@ -7,6 +7,24 @@ import OSLog
 final class NotePlayer {
     /// True while a scale or chord plays, not for single tapped notes.
     private(set) var isPlayingSequence = false
+    /// The notes of the current step, for showing them on the neck.
+    private(set) var playingPitches: Set<Pitch> = []
+
+    /// Notes per minute. Can change while playing.
+    var tempo: Int {
+        didSet { defaults.set(tempo, forKey: Self.tempoKey) }
+    }
+    /// Starts over at the end. Can change while playing.
+    var isLooping: Bool {
+        didSet { defaults.set(isLooping, forKey: Self.loopKey) }
+    }
+
+    static let tempoRange = 40...300
+    private static let defaultTempo = 150
+    private static let tempoKey = "tempo"
+    private static let loopKey = "loop"
+
+    @ObservationIgnored private let defaults: UserDefaults
 
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private let sampler = AVAudioUnitSampler()
@@ -17,9 +35,12 @@ final class NotePlayer {
     private static let logger = Logger(subsystem: "ScaleChords", category: "audio")
     private static let velocity: UInt8 = 100
     private static let ringTime = Duration.seconds(2)
-    private static let stepTime = Duration.milliseconds(400)
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let saved = defaults.object(forKey: Self.tempoKey) as? Int ?? Self.defaultTempo
+        tempo = min(max(saved, Self.tempoRange.lowerBound), Self.tempoRange.upperBound)
+        isLooping = defaults.bool(forKey: Self.loopKey)
         engine.attach(sampler)
         engine.connect(sampler, to: engine.mainMixerNode, format: nil)
     }
@@ -57,17 +78,27 @@ final class NotePlayer {
         guard start(for: instrument) else { return }
         isPlayingSequence = true
         sequence = Task {
-            // Timed from the start, so that small delays do not add up.
             let clock = ContinuousClock()
-            let start = clock.now
-            for (index, step) in steps.enumerated() {
-                step.forEach(strike)
-                let next = start.advanced(by: Self.stepTime * (index + 1))
+            var next = clock.now
+            var index = 0
+            while index < steps.count {
+                playingPitches = Set(steps[index])
+                steps[index].forEach(strike)
+                // Counted from the planned time, so that small delays do not add up. After a long
+                // one, carry on from now instead of rushing to catch up.
+                let stepTime = Duration.seconds(60) / tempo
+                if clock.now - next > stepTime { next = clock.now }
+                next += stepTime
                 try? await clock.sleep(until: next, tolerance: .zero)
                 // Whoever cancelled this has already reset the state.
                 if Task.isCancelled { return }
+                index += 1
+                if index == steps.count, isLooping {
+                    // Going up and down ends where it began. Do not play that note twice.
+                    index = steps.count > 1 && steps.first == steps.last ? 1 : 0
+                }
             }
-            isPlayingSequence = false
+            stop()
         }
     }
 
@@ -76,6 +107,7 @@ final class NotePlayer {
         sequence?.cancel()
         sequence = nil
         isPlayingSequence = false
+        playingPitches = []
     }
 
     /// Silences everything and frees the audio hardware, for when the app leaves the screen.

@@ -31,6 +31,8 @@ version 1 scope and what is deliberately left for later.
 - `NotePlayer` plays `GuitarAndBass.sf2` through `AVAudioUnitSampler`. `Instrument.soundProgram`
   must match the presets extracted by `Tools/extract_soundfont.py`. `SoundTests` measures pitch
   and level offline; how it sounds has to be judged by the user.
+- `NotePlayer` reads `tempo` and `isLooping` at every step, so both work while playing. It saves
+  them itself, apart from `Settings`.
 - `SoundFontLicense.txt` must stay in the app bundle and reachable from the screen.
 - Files in the three `ScaleChords*` folders join their target automatically; no need to
   edit the project file.

@@ -8,7 +8,7 @@ final class MainFlowTests: XCTestCase {
         app = XCUIApplication()
         // Launch arguments hide whatever an earlier run saved: "<7b7d>" is the JSON "{}".
         app.launchArguments = [
-            "-settings", "<7b7d>", "-customTunings", "<7b7d>", "-appearance", "system",
+            "-tempo", "150", "-loop", "NO", "-settings", "<7b7d>", "-customTunings", "<7b7d>", "-appearance", "system",
         ]
         app.launch()
     }
@@ -89,9 +89,25 @@ final class MainFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["String 6, fret 1: F, degree 4"].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testLoopKeepsPlayingWhileThePositionChanges() {
+        let loop = app.switches["Loop"]
+        scroll(to: loop)
+        // The row is the element, but only the switch at its end reacts.
+        loop.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(loop.value as? String, "1")
+
+        app.buttons["Play"].tap()
+        app.buttons["Higher Position"].tap()
+        XCTAssertTrue(app.buttons["Stop"].exists)
+        attachScreenshot("Looping")
+        app.buttons["Stop"].tap()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 2))
+    }
+
     @MainActor func testPlayButtonAndNeck() {
         app.buttons["Play"].tap()
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 2))
+        attachScreenshot("Playing")
         app.buttons["Stop"].tap()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 2))
 
@@ -107,8 +123,17 @@ final class MainFlowTests: XCTestCase {
 
     @MainActor private func openMyTunings() {
         let link = app.buttons["My Tunings"]
-        for _ in 0..<5 where !link.isHittable { app.swipeUp() }
+        scroll(to: link)
         link.tap()
+    }
+
+    /// Scrolls the settings down in small steps; a full swipe can go past a row.
+    @MainActor private func scroll(to element: XCUIElement) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+        for _ in 0..<10 where !(element.exists && element.isHittable) {
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
     }
 
     @MainActor private func lower(string: Int, times: Int) {

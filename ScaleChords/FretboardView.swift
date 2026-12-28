@@ -10,7 +10,8 @@ struct FretboardView: View {
     let position: HandPosition?
     let noteLabel: NoteLabel
     let isLeftHanded: Bool
-    let onTap: (Pitch) -> Void
+    let player: NotePlayer
+    let instrument: Instrument
 
     private static let fretWidth: CGFloat = 54
     private static let numberHeight: CGFloat = 24
@@ -103,9 +104,12 @@ struct FretboardView: View {
         let tone = toneSet.tone(at: pitch)
         let isHighlighted = tone != nil && isInPosition(string: string, fret: fret)
         return Button {
-            onTap(pitch)
+            player.play(pitch, on: instrument)
         } label: {
-            cellContent(tone: tone, pitch: pitch, fret: fret)
+            cellContent(
+                tone: tone, pitch: pitch, fret: fret,
+                isPlaying: isHighlighted && player.playingPitches.contains(pitch)
+            )
                 .opacity(tone == nil || isHighlighted ? 1 : 0.2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(.rect)
@@ -116,9 +120,11 @@ struct FretboardView: View {
     }
 
     @ViewBuilder
-    private func cellContent(tone: Tone?, pitch: Pitch, fret: Int) -> some View {
+    private func cellContent(
+        tone: Tone?, pitch: Pitch, fret: Int, isPlaying: Bool
+    ) -> some View {
         if let tone {
-            ToneMarker(tone: tone, noteLabel: noteLabel)
+            ToneMarker(tone: tone, noteLabel: noteLabel, isPlaying: isPlaying)
         } else if fret == 0 {
             Text(pitch.name(preferring: .flats).description)
                 .font(.callout)
@@ -173,10 +179,15 @@ struct FretboardView: View {
     }
 }
 
-/// A note on the neck. The root differs in shape as well as colour.
+/// A note on the neck. The root differs in shape as well as colour, and a playing note in size.
 private struct ToneMarker: View {
     let tone: Tone
     let noteLabel: NoteLabel
+    let isPlaying: Bool
+
+    private var fill: Color {
+        if isPlaying { .green } else if tone.isRoot { .orange } else { Color(.label) }
+    }
 
     var body: some View {
         Text(noteLabel == .notes ? tone.name.description : tone.degree.description)
@@ -184,10 +195,9 @@ private struct ToneMarker: View {
             .minimumScaleFactor(0.6)
             .lineLimit(1)
             .padding(.horizontal, 2)
-            .foregroundStyle(tone.isRoot ? .black : Color(.systemBackground))
+            .foregroundStyle(isPlaying || tone.isRoot ? .black : Color(.systemBackground))
             .frame(width: 32, height: 32)
-            .background(
-                tone.isRoot ? Color.orange : Color(.label),
-                in: .rect(cornerRadius: tone.isRoot ? 7 : 16))
+            .background(fill, in: .rect(cornerRadius: tone.isRoot ? 7 : 16))
+            .scaleEffect(isPlaying ? 1.2 : 1)
     }
 }
