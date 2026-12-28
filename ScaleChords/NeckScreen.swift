@@ -14,6 +14,7 @@ struct NeckScreen: View {
                 FretboardView(
                     fretboard: model.fretboard,
                     toneSet: model.toneSet,
+                    position: model.position,
                     noteLabel: model.settings.noteLabel,
                     isLeftHanded: model.settings.isLeftHanded,
                     onTap: { player.play($0, on: model.settings.instrument) }
@@ -22,12 +23,19 @@ struct NeckScreen: View {
 
                 // A phone in landscape shows only the neck.
                 if verticalSizeClass != .compact {
+                    PositionBar(model: model)
+                        .padding(.bottom, 8)
                     controls
                 }
             }
             .navigationTitle("\(model.toneSet.root.description) \(model.formula.name)")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { playButton }
+            .toolbar {
+                if verticalSizeClass == .compact {
+                    ToolbarItem(placement: .topBarLeading) { PositionBar(model: model) }
+                }
+                ToolbarItem(placement: .primaryAction) { playButton }
+            }
         }
         .task(id: model.settings.instrument) { player.prepare(for: model.settings.instrument) }
         .onChange(of: model.settings) { player.stop() }
@@ -44,8 +52,8 @@ struct NeckScreen: View {
         ) {
             if player.isPlayingSequence {
                 player.stop()
-            } else if let lowest = model.tuning.strings.min() {
-                player.play(model.toneSet, from: lowest, on: model.settings.instrument)
+            } else {
+                player.play(model.playbackSteps, on: model.settings.instrument)
             }
         }
     }

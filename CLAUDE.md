@@ -22,10 +22,12 @@ version 1 scope and what is deliberately left for later.
 - `Formula.id` is meant for saved settings: do not change existing ids.
 
 - `NeckModel` owns the user's choices; `Settings` is saved as one JSON value in UserDefaults.
-  Adding a non-optional field to `Settings` resets saved choices unless decoding handles it.
 - Custom tunings are stored per instrument and chosen by name, so names must be unique within an
   instrument (built-ins included).
 - Light/dark choice is separate, in `@AppStorage("appearance")`.
+- `Fretboard.handPositions(of:)` finds positions by rule (four frets, no tone left out), not from
+  stored shapes. `HandPositionTests` compares them with known boxes.
+- New fields in `Settings` must be optional, like `positionFret`, or saved choices are lost.
 - `NotePlayer` plays `GuitarAndBass.sf2` through `AVAudioUnitSampler`. `Instrument.soundProgram`
   must match the presets extracted by `Tools/extract_soundfont.py`. `SoundTests` measures pitch
   and level offline; how it sounds has to be judged by the user.

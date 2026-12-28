@@ -6,6 +6,8 @@ import SwiftUI
 struct FretboardView: View {
     let fretboard: Fretboard
     let toneSet: ToneSet
+    /// Tones outside this position are dimmed. Nil shows all of them.
+    let position: HandPosition?
     let noteLabel: NoteLabel
     let isLeftHanded: Bool
     let onTap: (Pitch) -> Void
@@ -50,18 +52,35 @@ struct FretboardView: View {
     }
 
     private var frets: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 0) {
-                let numbers = Array(1...fretboard.fretCount)
-                ForEach(isLeftHanded ? numbers.reversed() : numbers, id: \.self) { fret in
-                    column(fret: fret)
-                        .frame(width: Self.fretWidth)
-                        .background(alignment: .top) { wood(fret: fret) }
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    let numbers = Array(1...fretboard.fretCount)
+                    ForEach(isLeftHanded ? numbers.reversed() : numbers, id: \.self) { fret in
+                        column(fret: fret)
+                            .frame(width: Self.fretWidth)
+                            .background(alignment: .top) { wood(fret: fret) }
+                    }
                 }
             }
+            .defaultScrollAnchor(isLeftHanded ? .trailing : .leading)
+            .onAppear { scrollToPosition(proxy) }
+            .onChange(of: position?.frets) {
+                withAnimation { scrollToPosition(proxy) }
+            }
         }
-        .defaultScrollAnchor(isLeftHanded ? .trailing : .leading)
         .id(isLeftHanded)  // Start at the nut again when the neck flips.
+    }
+
+    private func scrollToPosition(_ proxy: ScrollViewProxy) {
+        guard let frets = position?.frets else { return }
+        // The open strings are not part of the scrolling area.
+        proxy.scrollTo(max(1, (frets.lowerBound + frets.upperBound) / 2), anchor: .center)
+    }
+
+    private func isInPosition(string: Int, fret: Int) -> Bool {
+        guard let position else { return true }
+        return position.places.contains { $0.string == string && $0.fret == fret }
     }
 
     private func column(fret: Int) -> some View {
@@ -78,20 +97,22 @@ struct FretboardView: View {
         }
     }
 
-    /// Every place on the neck can be played, but VoiceOver only stops at tones of the set.
+    /// Every place on the neck can be played, but VoiceOver only stops at the highlighted tones.
     private func cell(string: Int, fret: Int) -> some View {
         let pitch = fretboard.pitch(string: string, fret: fret)
         let tone = toneSet.tone(at: pitch)
+        let isHighlighted = tone != nil && isInPosition(string: string, fret: fret)
         return Button {
             onTap(pitch)
         } label: {
             cellContent(tone: tone, pitch: pitch, fret: fret)
+                .opacity(tone == nil || isHighlighted ? 1 : 0.2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(tone.map { description(of: $0, string: string, fret: fret) } ?? "")
-        .accessibilityHidden(tone == nil)
+        .accessibilityHidden(!isHighlighted)
     }
 
     @ViewBuilder

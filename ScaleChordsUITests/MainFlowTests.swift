@@ -61,11 +61,32 @@ final class MainFlowTests: XCTestCase {
         let lowest = app.buttons["String 7, open: A, root"]
         XCTAssertTrue(lowest.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        app.buttons["Higher Position"].tap()
+        app.buttons["Lower Position"].firstMatch.tap()
         attachScreenshot("Landscape")
         // The fret numbers below the lowest string need 24 points as well.
         XCTAssertLessThanOrEqual(lowest.frame.maxY + 24, app.frame.maxY)
         let highest = app.buttons["String 1, fret 3: G, degree ♭7"]
         XCTAssertGreaterThanOrEqual(highest.frame.minY, app.navigationBars.firstMatch.frame.maxY)
+    }
+
+    @MainActor func testSteppingThroughPositions() {
+        let position = app.buttons["position"]
+        XCTAssertEqual(position.label, "Whole Neck")
+        XCTAssertFalse(app.buttons["Lower Position"].isEnabled)
+
+        // C major from the open low E string, then from F, G and A.
+        app.buttons["Higher Position"].tap()
+        XCTAssertTrue(position.label.hasPrefix("Position 3"), position.label)
+        for _ in 0..<3 { app.buttons["Higher Position"].tap() }
+        XCTAssertEqual(position.label, "Position 6 · Frets 4–8")
+        XCTAssertTrue(app.buttons["String 6, fret 5: A, degree 6"].isHittable)
+        XCTAssertFalse(app.buttons["String 6, fret 1: F, degree 4"].exists)
+        attachScreenshot("Position")
+
+        position.tap()
+        app.buttons["Whole Neck"].tap()
+        XCTAssertTrue(app.buttons["String 6, fret 1: F, degree 4"].waitForExistence(timeout: 5))
     }
 
     @MainActor func testPlayButtonAndNeck() {

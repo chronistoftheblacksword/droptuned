@@ -13,6 +13,9 @@ struct Settings: Codable, Equatable {
     var formulaID = Formula.major.id
     var noteLabel = NoteLabel.notes
     var isLeftHanded = false
+    /// Where on the neck the user wants to play, or nil for the whole neck. Optional, so that
+    /// settings saved before positions existed still load.
+    var positionFret: Int?
 }
 
 @Observable
@@ -94,6 +97,57 @@ final class NeckModel {
     }
 
     var fretboard: Fretboard { Fretboard(tuning: tuning) }
+
+    // MARK: Positions
+
+    var positions: [HandPosition] { fretboard.handPositions(of: toneSet) }
+
+    /// The position nearest to the chosen place, so that a new root or scale stays in that area
+    /// of the neck. Nil shows the whole neck.
+    var position: HandPosition? {
+        guard let fret = settings.positionFret else { return nil }
+        return positions.min { abs($0.startFret - fret) < abs($1.startFret - fret) }
+    }
+
+    var selectedStartFret: Int? {
+        get { position?.startFret }
+        set { settings.positionFret = newValue }
+    }
+
+    func canStepPosition(by offset: Int) -> Bool { positionIndex(after: offset) != nil }
+
+    func stepPosition(by offset: Int) {
+        guard let index = positionIndex(after: offset) else { return }
+        settings.positionFret = positions[index].startFret
+    }
+
+    /// Going up from the whole neck starts at the first position.
+    private func positionIndex(after offset: Int) -> Int? {
+        let positions = positions
+        let current = position.flatMap { positions.firstIndex(of: $0) } ?? -1
+        let index = current + offset
+        return positions.indices.contains(index) ? index : nil
+    }
+
+    // MARK: Playback
+
+    /// What the play button plays, as notes struck together one after the other: the shown
+    /// position up and down, a scale up and down, or a chord note by note and then together.
+    var playbackSteps: [[Pitch]] {
+        if let position { return upAndDown(position.places.map(\.pitch)) }
+        guard let lowest = tuning.strings.min() else { return [] }
+        let pitches = toneSet.ascendingPitches(from: lowest)
+        return switch formula.kind {
+        case .scale: upAndDown(pitches)
+        case .chord: pitches.map { [$0] } + [pitches]
+        }
+    }
+
+    private func upAndDown(_ pitches: [Pitch]) -> [[Pitch]] {
+        (pitches + pitches.dropLast().reversed()).map { [$0] }
+    }
+
+    // MARK: Storage
 
     private func save(_ value: some Encodable, forKey key: String) {
         defaults.set(try? JSONEncoder().encode(value), forKey: key)

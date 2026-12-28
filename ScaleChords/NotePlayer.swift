@@ -51,16 +51,10 @@ final class NotePlayer {
         strike(pitch)
     }
 
-    /// Plays a scale up and down, or a chord note by note and then together.
-    func play(_ toneSet: ToneSet, from lowest: Pitch, on instrument: Instrument) {
+    /// Plays steps at an even pace. The notes of one step sound together.
+    func play(_ steps: [[Pitch]], on instrument: Instrument) {
         stop()
         guard start(for: instrument) else { return }
-        let pitches = toneSet.ascendingPitches(from: lowest)
-        let steps: [[Pitch]] =
-            switch toneSet.formula.kind {
-            case .scale: (pitches + pitches.dropLast().reversed()).map { [$0] }
-            case .chord: pitches.map { [$0] } + [pitches]
-            }
         isPlayingSequence = true
         sequence = Task {
             // Timed from the start, so that small delays do not add up.

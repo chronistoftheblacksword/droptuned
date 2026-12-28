@@ -81,4 +81,48 @@ struct NeckModelTests {
         #expect(!model.isTuningNameTaken("mine", except: mine))
         #expect(!model.isTuningNameTaken("Other"))
     }
+
+    @Test func loadsSettingsSavedBeforePositionsExisted() {
+        let old = #"{"instrument":"bass5","tuningName":"Standard","rootPitchClass":2,"#
+            + #""formulaID":"dorian","noteLabel":"degrees","isLeftHanded":true}"#
+        defaults.set(Data(old.utf8), forKey: "settings")
+        let model = NeckModel(defaults: defaults)
+        #expect(model.settings.instrument == .bass5)
+        #expect(model.position == nil)
+    }
+
+    @Test func stepsThroughPositionsFromNutToEnd() {
+        let model = NeckModel(defaults: defaults)
+        #expect(!model.canStepPosition(by: -1))
+        model.stepPosition(by: 1)
+        #expect(model.position == model.positions.first)
+        #expect(!model.canStepPosition(by: -1))
+        for _ in 1..<model.positions.count { model.stepPosition(by: 1) }
+        #expect(model.position == model.positions.last)
+        #expect(!model.canStepPosition(by: 1))
+        model.selectedStartFret = nil
+        #expect(model.position == nil)
+    }
+
+    @Test func aNewRootStaysInTheSameAreaOfTheNeck() throws {
+        let model = NeckModel(defaults: defaults)
+        model.settings.rootPitchClass = 9
+        model.formula = try #require(Formula.scales.first { $0.id == "minor-pentatonic" })
+        model.selectedStartFret = 5
+        #expect(model.position?.number == 1)
+        model.settings.rootPitchClass = 2
+        #expect(model.position?.startFret == 5)
+        #expect(model.position?.number == 4)
+    }
+
+    @Test func playsOnlyTheShownPosition() throws {
+        let model = NeckModel(defaults: defaults)
+        #expect(model.playbackSteps.map { $0.map(\.midi) }
+            == [48, 50, 52, 53, 55, 57, 59, 60, 59, 57, 55, 53, 52, 50, 48].map { [$0] })
+        model.formula = try #require(Formula.chords.first { $0.id == "maj" })
+        #expect(model.playbackSteps.last?.map(\.midi) == [48, 52, 55])
+        model.selectedStartFret = 8
+        #expect(model.playbackSteps.map { $0.map(\.midi) }
+            == [48, 52, 55, 60, 64, 67, 72, 67, 64, 60, 55, 52, 48].map { [$0] })
+    }
 }

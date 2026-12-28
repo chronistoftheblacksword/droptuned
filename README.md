@@ -17,10 +17,11 @@ Free and open source: no ads, no subscription, no account, no tracking. Works of
 - **Chords:** all chord tones across the neck
 - **Fretboard:** frets 0–24, highlighted root, note or degree labels, left-handed view
 - **Appearance:** light, dark, or following the system
+- **Positions:** the whole neck, or one hand position at a time, including the pentatonic boxes
 - **Sound:** tap a note to hear it, or play the whole scale
 - Reopens with the last instrument, tuning and scale
 
-**Later:** playable chord fingerings, scale positions, chords within a scale, chord and scale
+**Later:** playable chord fingerings, three-notes-per-string positions, tempo and loop, chords within a scale, chord and scale
 identification, capo, guitars with 8 or more strings, metronome.
 
 ## How it works
