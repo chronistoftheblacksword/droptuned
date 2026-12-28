@@ -25,21 +25,30 @@ extension Formula {
     public static let naturalMinor = scale(
         "natural-minor", "Natural Minor (Aeolian)", [1, 2, .flat(3), 4, 5, .flat(6), .flat(7)])
 
-    public static let scales: [Formula] = [
+    private static let majorAndMinor: [Formula] = [
         major,
         naturalMinor,
         scale("harmonic-minor", "Harmonic Minor", [1, 2, .flat(3), 4, 5, .flat(6), 7]),
         scale("melodic-minor", "Melodic Minor", [1, 2, .flat(3), 4, 5, 6, 7]),
-        scale("dorian", "Dorian", [1, 2, .flat(3), 4, 5, 6, .flat(7)]),
-        scale("phrygian", "Phrygian", [1, .flat(2), .flat(3), 4, 5, .flat(6), .flat(7)]),
-        scale("lydian", "Lydian", [1, 2, 3, .sharp(4), 5, 6, 7]),
-        scale("mixolydian", "Mixolydian", [1, 2, 3, 4, 5, 6, .flat(7)]),
-        scale("locrian", "Locrian", [1, .flat(2), .flat(3), 4, .flat(5), .flat(6), .flat(7)]),
+    ]
+
+    private static let pentatonicAndBlues: [Formula] = [
         scale("major-pentatonic", "Major Pentatonic", [1, 2, 3, 5, 6]),
         scale("minor-pentatonic", "Minor Pentatonic", [1, .flat(3), 4, 5, .flat(7)]),
         scale("major-blues", "Major Blues", [1, 2, .flat(3), 3, 5, 6]),
         scale("minor-blues", "Minor Blues", [1, .flat(3), 4, .flat(5), 5, .flat(7)]),
     ]
+
+    /// Ionian and Aeolian are listed as major and natural minor.
+    private static let modes: [Formula] = [
+        scale("dorian", "Dorian", [1, 2, .flat(3), 4, 5, 6, .flat(7)]),
+        scale("phrygian", "Phrygian", [1, .flat(2), .flat(3), 4, 5, .flat(6), .flat(7)]),
+        scale("lydian", "Lydian", [1, 2, 3, .sharp(4), 5, 6, 7]),
+        scale("mixolydian", "Mixolydian", [1, 2, 3, 4, 5, 6, .flat(7)]),
+        scale("locrian", "Locrian", [1, .flat(2), .flat(3), 4, .flat(5), .flat(6), .flat(7)]),
+    ]
+
+    public static let scales = majorAndMinor + pentatonicAndBlues + modes
 
     // MARK: Chords
 
@@ -62,5 +71,23 @@ extension Formula {
         chord("9", "Dominant 9th", [1, 3, 5, .flat(7), 9]),
         chord("maj9", "Major 9th", [1, 3, 5, 7, 9]),
         chord("min9", "Minor 9th", [1, .flat(3), 5, .flat(7), 9]),
+    ]
+
+    // MARK: Groups
+
+    /// A headed section of a selection list.
+    public struct Group: Identifiable, Sendable {
+        public let name: String
+        public let formulas: [Formula]
+
+        public var id: String { name }
+    }
+
+    /// All scales and chords in the order to offer them.
+    public static let groups = [
+        Group(name: "Major and Minor", formulas: majorAndMinor),
+        Group(name: "Pentatonic and Blues", formulas: pentatonicAndBlues),
+        Group(name: "Modes", formulas: modes),
+        Group(name: "Chords", formulas: chords),
     ]
 }

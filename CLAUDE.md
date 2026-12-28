@@ -33,6 +33,14 @@ version 1 scope and what is deliberately left for later.
 - Files in the three `ScaleChords*` folders join their target automatically; no need to
   edit the project file.
 
+## Project file and signing
+
+- Team ID and bundle prefix come from `Config/Local.xcconfig` (ignored by git). Before committing,
+  make sure no `DEVELOPMENT_TEAM` has appeared in `project.pbxproj`; Xcode adds it when a team is
+  picked under Signing & Capabilities, and it then overrides the config file.
+- The user usually has Xcode open. Change `project.pbxproj` on a copy, check it with `plutil -lint`
+  and a build, then move it into place in one step.
+
 ## Tests
 
 `cd Packages/MusicTheory && swift test` (Swift Testing). Work out expected values by hand; do not

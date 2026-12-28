@@ -10,6 +10,7 @@ struct SoundTests {
 
     @Test(arguments: [
         (Instrument.guitar6, 38), (.guitar6, 40), (.guitar6, 64), (.guitar6, 88),
+        (.guitar7, 33), (.guitar7, 35),
         (.bass5, 21), (.bass5, 23), (.bass4, 28), (.bass6, 48), (.bass6, 72),
     ])
     func soundsAtTheRightPitch(instrument: Instrument, midi: Int) throws {

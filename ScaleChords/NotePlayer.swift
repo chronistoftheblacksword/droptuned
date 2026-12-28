@@ -133,7 +133,7 @@ extension Instrument {
     /// Preset number in GuitarAndBass.sf2.
     var soundProgram: UInt8 {
         switch self {
-        case .guitar6: 27  // Clean Guitar
+        case .guitar6, .guitar7: 27  // Clean Guitar
         case .bass4, .bass5, .bass6: 33  // Fingered Bass
         }
     }

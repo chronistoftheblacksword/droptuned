@@ -48,6 +48,26 @@ final class MainFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No Tunings Yet"].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testSevenStringsFitInLandscape() {
+        app.terminate()
+        let settings = #"{"instrument":"guitar7","tuningName":"Drop A","rootPitchClass":9,"#
+            + #""formulaID":"minor-pentatonic","noteLabel":"notes","isLeftHanded":false}"#
+        let hex = settings.utf8.map { String(format: "%02x", $0) }.joined()
+        app.launchArguments = ["-settings", "<\(hex)>", "-customTunings", "<7b7d>"]
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launch()
+
+        let lowest = app.buttons["String 7, open: A, root"]
+        XCTAssertTrue(lowest.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        attachScreenshot("Landscape")
+        // The fret numbers below the lowest string need 24 points as well.
+        XCTAssertLessThanOrEqual(lowest.frame.maxY + 24, app.frame.maxY)
+        let highest = app.buttons["String 1, fret 3: G, degree ♭7"]
+        XCTAssertGreaterThanOrEqual(highest.frame.minY, app.navigationBars.firstMatch.frame.maxY)
+    }
+
     @MainActor func testPlayButtonAndNeck() {
         app.buttons["Play"].tap()
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 2))

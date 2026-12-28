@@ -19,13 +19,14 @@ public struct Tuning: Hashable, Codable, Sendable {
 }
 
 public enum Instrument: String, CaseIterable, Codable, Identifiable, Sendable {
-    case guitar6, bass4, bass5, bass6
+    case guitar6, guitar7, bass4, bass5, bass6
 
     public var id: String { rawValue }
 
     public var name: String {
         switch self {
-        case .guitar6: "Guitar"
+        case .guitar6: "6-String Guitar"
+        case .guitar7: "7-String Guitar"
         case .bass4: "4-String Bass"
         case .bass5: "5-String Bass"
         case .bass6: "6-String Bass"
@@ -37,6 +38,7 @@ public enum Instrument: String, CaseIterable, Codable, Identifiable, Sendable {
     public var standardTuning: Tuning {
         let midi = switch self {
         case .guitar6: [40, 45, 50, 55, 59, 64]  // E2 A2 D3 G3 B3 E4
+        case .guitar7: [35, 40, 45, 50, 55, 59, 64]  // B1 E2 A2 D3 G3 B3 E4
         case .bass4: [28, 33, 38, 43]  // E1 A1 D2 G2
         case .bass5: [23, 28, 33, 38, 43]  // B0 E1 A1 D2 G2
         case .bass6: [23, 28, 33, 38, 43, 48]  // B0 E1 A1 D2 G2 C3
@@ -52,11 +54,20 @@ public enum Instrument: String, CaseIterable, Codable, Identifiable, Sendable {
             standard.transposed(by: -1, name: "Half Step Down"),
             standard.transposed(by: -2, name: "Full Step Down"),
         ]
-        // Drop D lowers the lowest string from E, which only these two have.
-        if self == .guitar6 || self == .bass4 {
+        if let dropTuningName {
             let lowered = standard.strings[0].transposed(by: -2)
-            result.append(Tuning(name: "Drop D", strings: [lowered] + standard.strings.dropFirst()))
+            result.append(
+                Tuning(name: dropTuningName, strings: [lowered] + standard.strings.dropFirst()))
         }
         return result
+    }
+
+    /// Named after the note the lowest string drops to, a whole step below standard.
+    private var dropTuningName: String? {
+        switch self {
+        case .guitar6, .bass4: "Drop D"
+        case .guitar7: "Drop A"
+        case .bass5, .bass6: nil
+        }
     }
 }

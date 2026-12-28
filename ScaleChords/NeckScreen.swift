@@ -57,11 +57,10 @@ struct NeckScreen: View {
             }
             Section {
                 Picker("Scale or Chord", selection: $model.formula) {
-                    Section("Scales") {
-                        ForEach(Formula.scales) { Text($0.name).tag($0) }
-                    }
-                    Section("Chords") {
-                        ForEach(Formula.chords) { Text($0.name).tag($0) }
+                    ForEach(Formula.groups) { group in
+                        Section(group.name) {
+                            ForEach(group.formulas) { Text($0.name).tag($0) }
+                        }
                     }
                 }
                 .pickerStyle(.navigationLink)

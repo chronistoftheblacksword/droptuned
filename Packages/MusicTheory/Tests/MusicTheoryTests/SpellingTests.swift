@@ -18,6 +18,8 @@ private func spelled(_ toneSet: ToneSet) -> String {
     (NoteName(.b), "locrian", "B C D E F G A"),
     (NoteName(.a), "harmonic-minor", "A B C D E F G♯"),
     (NoteName(.g, 1), "harmonic-minor", "G♯ A♯ B C♯ D♯ E F𝄪"),
+    (NoteName(.a), "minor-pentatonic", "A C D E G"),
+    (NoteName(.e, -1), "major-pentatonic", "E♭ F G B♭ C"),
     (NoteName(.e), "minor-blues", "E G A B♭ B D"),
     (NoteName(.b), "dim7", "B D F A♭"),
     (NoteName(.c), "dim7", "C E♭ G♭ B𝄫"),
@@ -52,6 +54,11 @@ func spellsNotesForTheKey(root: NoteName, id: String, expected: String) throws {
             }
         }
     }
+}
+
+@Test func everyFormulaIsOfferedOnce() {
+    let offered = Formula.groups.flatMap(\.formulas).map(\.id)
+    #expect(offered.sorted() == (Formula.scales + Formula.chords).map(\.id).sorted())
 }
 
 @Test func formulasAreWellFormed() {

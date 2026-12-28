@@ -10,8 +10,9 @@ Free and open source: no ads, no subscription, no account, no tracking. Works of
 
 ## Planned for version 1
 
-- **Instruments:** 6-string guitar; 4, 5 and 6-string bass
-- **Tunings:** standard, half step down, full step down, drop D (guitar and 4-string bass), and your own saved tunings
+- **Instruments:** 6 and 7-string guitar; 4, 5 and 6-string bass
+- **Tunings:** standard, half step down, full step down, drop D (6-string guitar and 4-string bass),
+  drop A (7-string guitar), and your own saved tunings
 - **Scales:** major, natural, harmonic and melodic minor, modes, pentatonics, blues
 - **Chords:** all chord tones across the neck
 - **Fretboard:** frets 0–24, highlighted root, note or degree labels, left-handed view
@@ -20,7 +21,7 @@ Free and open source: no ads, no subscription, no account, no tracking. Works of
 - Reopens with the last instrument, tuning and scale
 
 **Later:** playable chord fingerings, scale positions, chords within a scale, chord and scale
-identification, capo, guitars with 7 or more strings, metronome.
+identification, capo, guitars with 8 or more strings, metronome.
 
 ## How it works
 
@@ -37,6 +38,7 @@ C D D♯ F G G♯ A♯.
 | `ScaleChords/` | The SwiftUI app |
 | `ScaleChordsTests/` | Tests for settings and sound |
 | `ScaleChordsUITests/` | Taps through the main features |
+| `Config/` | Signing settings, with a template for your own |
 | `Tools/extract_soundfont.py` | Makes the small SoundFont in the app from a full one |
 | `Tools/draw_icon.swift` | Draws the app icon |
 | `Packages/MusicTheory/` | Notes, scales, chords, tunings and fretboard mapping. No UI code, no dependencies |
@@ -44,8 +46,17 @@ C D D♯ F G G♯ A♯.
 ## Development
 
 Needs Xcode 27; runs on iOS 26 or later. Open `ScaleChords.xcodeproj`, pick a simulator and press
-Run. For your own iPhone, first choose your team under *Signing & Capabilities*; you may also need
-to change the bundle identifier to one of your own.
+Run.
+
+To run it on your own iPhone, copy the signing template and enter your team ID and a bundle
+identifier prefix of your own:
+
+```bash
+cp Config/Local.xcconfig.example Config/Local.xcconfig
+```
+
+Git ignores `Local.xcconfig`. Set the team there rather than under *Signing & Capabilities*, which
+would write it into the project file.
 
 App tests run with Cmd-U in Xcode. Run the theory tests with:
 

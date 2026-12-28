@@ -1,0 +1,7 @@
+// Copy this file to Local.xcconfig and fill in your own values.
+
+// Your 10-character Apple team ID.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Apple allows each bundle identifier only once, so use a prefix of your own.
+BUNDLE_ID_PREFIX = com.example
