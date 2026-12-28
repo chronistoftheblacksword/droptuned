@@ -134,9 +134,21 @@ struct NeckMarker: View {
     let text: String
     let isRoot: Bool
     var isPlaying = false
+    /// Grey, to let other notes stand out.
+    var isQuiet = false
 
     private var fill: Color {
-        if isPlaying { .green } else if isRoot { .orange } else { Color(.label) }
+        if isPlaying {
+            .green
+        } else if isRoot {
+            .orange
+        } else {
+            Color(isQuiet ? .systemGray4 : .label)
+        }
+    }
+
+    private var textColor: Color {
+        if isPlaying || isRoot { .black } else { Color(isQuiet ? .label : .systemBackground) }
     }
 
     var body: some View {
@@ -145,7 +157,7 @@ struct NeckMarker: View {
             .minimumScaleFactor(0.6)
             .lineLimit(1)
             .padding(.horizontal, 2)
-            .foregroundStyle(isPlaying || isRoot ? .black : Color(.systemBackground))
+            .foregroundStyle(textColor)
             .frame(width: 32, height: 32)
             .background(fill, in: .rect(cornerRadius: isRoot ? 7 : 16))
             .scaleEffect(isPlaying ? 1.2 : 1)

@@ -19,6 +19,7 @@ struct SettingsScreen: View {
                     }
                 }
                 LabeledContent("Open Strings", value: model.tuning.openStringNames)
+                NavigationLink("All Notes") { AllNotesScreen(model: model, player: player) }
                 NavigationLink("My Tunings") { TuningsScreen(model: model, player: player) }
             }
             Section("Neck") {

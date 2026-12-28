@@ -22,6 +22,7 @@ one hand position, set a tempo and practise along with the loop.
 - **Playback.** Tap a note to hear it, or loop a scale, chord or position at 40 to 300 BPM, with
   metronome and count-in. The playing note lights up. Mute the notes to play them yourself.
 - **Identify.** Tap notes on the neck to find out which chords and scales they belong to.
+- **All notes.** Look up every note on the neck in your tuning.
 - **Correct note names.** C minor has an E♭, not a D♯.
 - **Your view.** Note names or degrees, left-handed neck, light or dark, and a full-width neck in
   landscape.
