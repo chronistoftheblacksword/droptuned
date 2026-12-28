@@ -5,8 +5,8 @@ An iOS app that shows scales and chords on the neck of a guitar or bass, in any 
 Free and open source: no ads, no subscription, no account, no tracking. Works offline.
 
 > **Status:** early development. The app shows scales and chords on the neck for all version 1
-> instruments and built-in tunings. Tap the neck to hear a note, or play the
-> whole scale or chord. Your own tunings are still missing.
+> instruments, in built-in tunings and your own. Tap the neck to hear a note, or play the whole
+> scale or chord.
 
 ## Planned for version 1
 
@@ -36,6 +36,7 @@ C D D♯ F G G♯ A♯.
 |---|---|
 | `ScaleChords/` | The SwiftUI app |
 | `ScaleChordsTests/` | Tests for settings and sound |
+| `ScaleChordsUITests/` | Taps through the main features |
 | `Tools/extract_soundfont.py` | Makes the small SoundFont in the app from a full one |
 | `Packages/MusicTheory/` | Notes, scales, chords, tunings and fretboard mapping. No UI code, no dependencies |
 

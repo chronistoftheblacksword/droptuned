@@ -1,0 +1,85 @@
+import XCTest
+
+final class MainFlowTests: XCTestCase {
+    @MainActor private var app: XCUIApplication!
+
+    @MainActor override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        // Launch arguments hide whatever an earlier run saved: "<7b7d>" is the JSON "{}".
+        app.launchArguments = [
+            "-settings", "<7b7d>", "-customTunings", "<7b7d>", "-appearance", "system",
+        ]
+        app.launch()
+    }
+
+    @MainActor func testAddEditAndDeleteATuning() {
+        openMyTunings()
+        app.buttons["Add Tuning"].tap()
+        let save = app.buttons["Save"]
+        let name = app.textFields["Name"]
+        XCTAssertFalse(save.isEnabled)
+
+        name.tap()
+        name.typeText("Drop D")
+        XCTAssertTrue(app.staticTexts["There is already a tuning with this name."].exists)
+        XCTAssertFalse(save.isEnabled)
+
+        name.typeText(" Flat\n")
+        lower(string: 6, times: 3)
+        attachScreenshot("Editor")
+        save.tap()
+
+        XCTAssertTrue(row("D♭ A D G B E").waitForExistence(timeout: 5))
+        row("Drop D Flat").tap()
+        lower(string: 5, times: 1)
+        app.buttons["Save"].tap()
+        XCTAssertTrue(row("D♭ A♭ D G B E").waitForExistence(timeout: 5))
+
+        // The neck shows the new tuning: C moved from fret 8 to 11 on the low string.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["String 6, fret 11: C, root"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["String 6, fret 8: C, root"].exists)
+        attachScreenshot("Main")
+
+        openMyTunings()
+        row("Drop D Flat").swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.staticTexts["No Tunings Yet"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testPlayButtonAndNeck() {
+        app.buttons["Play"].tap()
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 2))
+        app.buttons["Stop"].tap()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 2))
+
+        app.buttons["Play"].tap()
+        app.buttons["String 5, fret 3: C, root"].tap()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 2))
+    }
+
+    /// A list row is one element whose label joins all its texts.
+    @MainActor private func row(_ text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    @MainActor private func openMyTunings() {
+        let link = app.buttons["My Tunings"]
+        for _ in 0..<5 where !link.isHittable { app.swipeUp() }
+        link.tap()
+    }
+
+    @MainActor private func lower(string: Int, times: Int) {
+        let button = app.steppers["string-\(string)"].buttons.element(boundBy: 0)
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        for _ in 0..<times { button.tap() }
+    }
+
+    @MainActor private func attachScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

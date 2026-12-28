@@ -73,13 +73,12 @@ struct NeckScreen: View {
                     ForEach(Instrument.allCases) { Text($0.name).tag($0) }
                 }
                 Picker("Tuning", selection: $model.tuning) {
-                    ForEach(model.settings.instrument.tunings, id: \.self) {
+                    ForEach(model.tunings, id: \.self) {
                         Text($0.name).tag($0)
                     }
                 }
-                LabeledContent(
-                    "Open Strings",
-                    value: list(model.tuning.strings.map { $0.name(preferring: .flats) }))
+                LabeledContent("Open Strings", value: model.tuning.openStringNames)
+                NavigationLink("My Tunings") { TuningsScreen(model: model, player: player) }
             }
             Section("Display") {
                 Picker("Labels", selection: $model.settings.noteLabel) {
