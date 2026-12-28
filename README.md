@@ -38,6 +38,7 @@ C D D♯ F G G♯ A♯.
 | `ScaleChordsTests/` | Tests for settings and sound |
 | `ScaleChordsUITests/` | Taps through the main features |
 | `Tools/extract_soundfont.py` | Makes the small SoundFont in the app from a full one |
+| `Tools/draw_icon.swift` | Draws the app icon |
 | `Packages/MusicTheory/` | Notes, scales, chords, tunings and fretboard mapping. No UI code, no dependencies |
 
 ## Development
