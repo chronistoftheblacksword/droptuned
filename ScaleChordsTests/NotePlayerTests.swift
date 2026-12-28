@@ -19,6 +19,16 @@ struct NotePlayerTests {
         player.tempo = 300
     }
 
+    @Test func tempoStepsStopAtTheLimits() {
+        player.stepTempo(by: 5)
+        #expect(player.tempo == 300)
+        player.stepTempo(by: -5)
+        #expect(player.tempo == 295)
+        player.tempo = 42
+        player.stepTempo(by: -5)
+        #expect(player.tempo == 40)
+    }
+
     @Test func showsEachStepAndEndsByItself() async throws {
         player.play([[low], [high], [low, high]], on: .guitar6)
         #expect(player.isPlayingSequence)
